@@ -1,7 +1,12 @@
-# Projek PBO
+# Projek Ambabo
 
-Proyek kelompok untuk mata kuliah Pemrograman Berorientasi Objek.
+PoC JavaFX yang menghubungkan checklist tugas dengan stok pertahanan untuk tiga wave.
 
-- **Judul proyek** — Isi judul proyek.
-- **Anggota tim** — Isi nama anggota.
-- **Deskripsi** — Ringkas masalah dan solusi proyek dalam satu kalimat.
+Jalankan dari PowerShell di root repositori.
+
+    ./asset-pipeline/test_app/Run-TestApp.ps1
+    ./asset-pipeline/test_app/Run-TestApp.ps1 -VerifyGame
+
+Gunakan opsi -Inspect untuk membuka asset inspector.
+
+Lihat [pipeline sprite](asset-pipeline/README.md) dan [materi PBO](materi-kelas/README.md).

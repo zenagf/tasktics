@@ -1,0 +1,257 @@
+.root.ambabo {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-background-color: #182923;
+    -fx-accent: #587053;
+    -fx-focus-color: #ad8246;
+    -fx-faint-focus-color: transparent;
+}
+.ambabo .label {
+    -fx-text-fill: #f3ead4;
+}
+.game-header, .game-footer {
+    -fx-background-color: #182923;
+    -fx-border-color: #516150;
+}
+.game-header {
+    -fx-padding: 11 21 11 21;
+    -fx-border-width: 0 0 1 0;
+}
+.game-footer {
+    -fx-padding: 11 21 12 19;
+    -fx-border-width: 1 0 0 0;
+}
+.game-title, .paper-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 27px;
+}
+.ambabo .prep-stage {
+    -fx-text-fill: #c7cdb9;
+    -fx-font-size: 13px;
+}
+.task-panel {
+    -fx-background-color: #f0e5ca;
+    -fx-padding: 18 16 12 17;
+    -fx-border-color: #c9bc9e;
+    -fx-border-width: 0 1 0 0;
+}
+.task-panel .label, .paper-dialog .label {
+    -fx-text-fill: #282d23;
+}
+.task-panel .paper-title {
+    -fx-font-size: 24px;
+}
+.task-progress {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.task-panel .task-note {
+    -fx-text-fill: #4e5443;
+    -fx-font-size: 13px;
+    -fx-min-height: 35px;
+}
+.task-panel .progress-bar {
+    -fx-pref-height: 7px;
+}
+.task-panel .progress-bar > .track {
+    -fx-background-color: #d8c9aa;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+}
+.task-panel .progress-bar > .bar {
+    -fx-background-color: #526748;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-padding: 3px;
+}
+.task-scroll,
+.task-scroll > .viewport {
+    -fx-background-color: #f0e5ca;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.task-scroll .scroll-bar:vertical {
+    -fx-pref-width: 12px;
+}
+.category-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 0 0 5 0;
+    -fx-border-color: #cabc9f;
+    -fx-border-width: 0 0 1 0;
+    -fx-max-width: infinity;
+}
+.task-row {
+    -fx-padding: 0 0 1 0;
+}
+.task-row .task-name {
+    -fx-font-size: 14px;
+}
+.task-row .task-name.done {
+    -fx-text-fill: #565b4d;
+}
+.task-row .task-date {
+    -fx-font-size: 12px;
+    -fx-text-fill: #555948;
+}
+.task-row .check-box {
+    -fx-padding: 6 4 6 0;
+}
+.task-row .check-box > .box {
+    -fx-background-color: #faf2de;
+    -fx-background-insets: 0;
+    -fx-border-color: #667357;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.task-row .check-box:selected > .box {
+    -fx-background-color: #375747;
+}
+.task-row .check-box:selected > .box > .mark {
+    -fx-background-color: #fff9e7;
+}
+.task-row .check-box:focused > .box {
+    -fx-border-color: #313a20;
+    -fx-border-width: 2;
+}
+.ambabo .button, .ambabo .toggle-button {
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-border-width: 1px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.ambabo .dark-button, .ambabo .gold, .ambabo .paper-button {
+    -fx-min-height: 36px;
+    -fx-padding: 4 13 4 13;
+}
+.ambabo .dark-button {
+    -fx-background-color: #182923;
+    -fx-border-color: #61705a;
+    -fx-text-fill: #f3ead4;
+}
+.ambabo .dark-button:hover {
+    -fx-background-color: #2b4234;
+}
+.ambabo .gold {
+    -fx-background-color: #efd78f;
+    -fx-text-fill: #262c21;
+    -fx-border-color: #b69754;
+    -fx-min-width: 135px;
+}
+.ambabo .gold:hover {
+    -fx-background-color: #f7e3a8;
+}
+.ambabo .paper-button {
+    -fx-background-color: #e9ddc1;
+    -fx-border-color: #9b8f70;
+    -fx-text-fill: #282d23;
+    -fx-font-size: 13px;
+}
+.ambabo .edit-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4 5;
+    -fx-text-fill: #45573f;
+    -fx-font-size: 12px;
+}
+.ambabo .paper-button:hover, .ambabo .edit-button:hover {
+    -fx-background-color: #deceab;
+}
+.ambabo .button:focused, .ambabo .toggle-button:focused {
+    -fx-border-color: #bb8e49;
+    -fx-border-width: 2px;
+}
+.ambabo .wave-hud, .ambabo .battle-arsenal {
+    -fx-background-color: #182923;
+    -fx-background-radius: 4px;
+    -fx-border-color: #61705a;
+    -fx-border-radius: 4px;
+    -fx-padding: 8 11;
+}
+.ambabo .wave-hud {
+    -fx-min-height: 36px;
+    -fx-font-weight: bold;
+}
+.ambabo .stock-button {
+    -fx-background-color: #22362b;
+    -fx-border-color: #556451;
+    -fx-padding: 5 8;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+    -fx-max-height: 46px;
+    -fx-min-width: 130px;
+}
+.ambabo .stock-button:hover {
+    -fx-background-color: #354a38;
+}
+.ambabo .stock-button:selected {
+    -fx-border-color: #efd78f;
+    -fx-background-color: #3b4c36;
+}
+.ambabo .stock-button:disabled {
+    -fx-background-color: #24372d;
+    -fx-border-color: #455548;
+    -fx-opacity: 0.87;
+    -fx-cursor: default;
+}
+.ambabo .stock-button:disabled .label {
+    -fx-opacity: 1;
+}
+.ambabo .stock-role, .ambabo .stock-label, .ambabo .placement-note {
+    -fx-font-size: 12px;
+    -fx-text-fill: #d6d4bc;
+}
+.ambabo .stock-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.ambabo .stock-count {
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-padding: 0 0 0 4px;
+    -fx-text-fill: #efd78f;
+}
+.shade {
+    -fx-background-color: rgba(11, 20, 16, 0.7);
+    -fx-padding: 25;
+}
+.paper-dialog {
+    -fx-background-color: #f0e5ca;
+    -fx-background-radius: 5px;
+    -fx-border-color: #b5a383;
+    -fx-border-radius: 5px;
+    -fx-padding: 23 25;
+}
+.paper-dialog .dialog-copy {
+    -fx-text-fill: #3d4938;
+    -fx-font-size: 14px;
+}
+.paper-dialog .field-label, .paper-dialog .guide-name, .paper-dialog .question-step {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.paper-dialog .equation {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 26px;
+    -fx-padding: 7 0;
+}
+.paper-dialog .feedback {
+    -fx-min-height: 22px;
+    -fx-text-fill: #3d4938;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.paper-dialog .text-field, .paper-dialog .combo-box-base {
+    -fx-min-height: 37px;
+    -fx-background-color: #fbf4e3;
+    -fx-border-color: #a39375;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+.paper-dialog .text-field:focused, .paper-dialog .combo-box-base:focused {
+    -fx-border-color: #6f5a2e;
+    -fx-border-width: 2px;
+}
