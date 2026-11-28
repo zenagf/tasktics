@@ -1,0 +1,31 @@
+{
+  "pixels_per_world_unit": 128,
+  "camera_elevation_deg": 60,
+  "target_fps": 12,
+  "engine": "BLENDER_EEVEE",
+  "samples": 16,
+  "canvas": {"default": 512, "small": 128, "enemy": 256, "padding": 16},
+  "kenney": {
+    "source_url": "https://kenney.nl/assets/tower-defense-kit",
+    "world_units_per_source_unit": 1,
+    "format_priority": [".blend", ".glb", ".fbx", ".obj"],
+    "rotate_paths": true
+  },
+  "quaternius": {
+    "source_url": "https://quaternius.com/packs/animatedmonster.html",
+    "world_units_per_source_unit": 0.32,
+    "characters": {
+      "bat": {"front_to_south_deg": 0, "root": "Root", "catalog_action": "Bat_Flying"},
+      "dragon": {"front_to_south_deg": 0, "root": "Root", "catalog_action": "Dragon_Flying"},
+      "skeleton": {
+        "front_to_south_deg": 0, "root": "Hips",
+        "animations": {"idle": "Skeleton_Idle", "run": "Skeleton_Running", "death": "Skeleton_Death"}
+      },
+      "slime": {
+        "front_to_south_deg": -90, "root": "Root",
+        "animations": {"idle": "Slime_Idle", "walk": "Slime_Walk", "death": "Slime_Death"}
+      }
+    }
+  },
+  "pilot": {"static": ["tile", "tile_straight", "tower_square_build_a"], "animated": ["skeleton/run", "slime/walk"]}
+}

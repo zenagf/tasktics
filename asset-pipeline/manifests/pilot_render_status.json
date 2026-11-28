@@ -1,0 +1,11 @@
+{
+  "blender_version": "5.2.3 LTS",
+  "assets_processed": [
+    "tile_straight",
+    "tile",
+    "tower_square_build_a",
+    "skeleton",
+    "slime"
+  ],
+  "errors": []
+}

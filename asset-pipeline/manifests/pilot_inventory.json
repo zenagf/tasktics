@@ -1,0 +1,323 @@
+{
+  "models": [
+    {
+      "mesh_names": [
+        "tile"
+      ],
+      "vertices": 48,
+      "faces": 24,
+      "materials": [
+        "colormap"
+      ],
+      "material_textures": [
+        {
+          "name": "colormap",
+          "size": [
+            512,
+            512
+          ],
+          "packed": true
+        }
+      ],
+      "rigs": [],
+      "asset_id": "tile",
+      "category": "terrain",
+      "role": "terrain_tile",
+      "source_file": "source/kenney/Models/GLB format/tile.glb",
+      "available_source_files": [
+        "source/kenney/Models/FBX format/tile.fbx",
+        "source/kenney/Models/GLB format/tile.glb",
+        "source/kenney/Models/OBJ format/tile.obj"
+      ],
+      "world_bounds_before_ground_alignment": [
+        [
+          -0.5,
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.5,
+          0.20000000298023224
+        ]
+      ],
+      "actions": [],
+      "walkable_surface_z_world": 0.2,
+      "pack": "kenney"
+    },
+    {
+      "mesh_names": [
+        "tile-straight"
+      ],
+      "vertices": 276,
+      "faces": 152,
+      "materials": [
+        "colormap"
+      ],
+      "material_textures": [
+        {
+          "name": "colormap",
+          "size": [
+            512,
+            512
+          ],
+          "packed": true
+        }
+      ],
+      "rigs": [],
+      "asset_id": "tile_straight",
+      "category": "paths",
+      "role": "route_tile",
+      "source_file": "source/kenney/Models/GLB format/tile-straight.glb",
+      "available_source_files": [
+        "source/kenney/Models/FBX format/tile-straight.fbx",
+        "source/kenney/Models/GLB format/tile-straight.glb",
+        "source/kenney/Models/OBJ format/tile-straight.obj"
+      ],
+      "world_bounds_before_ground_alignment": [
+        [
+          -0.5,
+          -0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.5,
+          0.20000000298023224
+        ]
+      ],
+      "actions": [],
+      "pack": "kenney"
+    },
+    {
+      "mesh_names": [
+        "tower-square-build-a"
+      ],
+      "vertices": 1440,
+      "faces": 824,
+      "materials": [
+        "colormap"
+      ],
+      "material_textures": [
+        {
+          "name": "colormap",
+          "size": [
+            512,
+            512
+          ],
+          "packed": true
+        }
+      ],
+      "rigs": [],
+      "asset_id": "tower_square_build_a",
+      "category": "towers",
+      "role": "built_tower",
+      "source_file": "source/kenney/Models/GLB format/tower-square-build-a.glb",
+      "available_source_files": [
+        "source/kenney/Models/FBX format/tower-square-build-a.fbx",
+        "source/kenney/Models/GLB format/tower-square-build-a.glb",
+        "source/kenney/Models/OBJ format/tower-square-build-a.obj"
+      ],
+      "world_bounds_before_ground_alignment": [
+        [
+          -0.550000011920929,
+          -0.5499999523162842,
+          0.0
+        ],
+        [
+          0.550000011920929,
+          0.5499999523162842,
+          1.0
+        ]
+      ],
+      "actions": [],
+      "pack": "kenney"
+    },
+    {
+      "mesh_names": [
+        "Cylinder.001"
+      ],
+      "vertices": 939,
+      "faces": 899,
+      "materials": [
+        "Skeleton"
+      ],
+      "material_textures": [],
+      "rigs": [
+        {
+          "name": "SkeletonArmature",
+          "bone_names": [
+            "Hips",
+            "Torso",
+            "Neck",
+            "Head",
+            "L.UpperLeg",
+            "L.DownLeg",
+            "R.UpperLeg",
+            "R.DownLeg",
+            "L.UpperLeg.001",
+            "L.DownLeg.001",
+            "R.UpperLeg.001",
+            "R.DownLeg.001"
+          ]
+        }
+      ],
+      "asset_id": "skeleton",
+      "category": "enemies",
+      "role": "monster",
+      "source_file": "source/quaternius/Blend/Skeleton.blend",
+      "available_source_files": [
+        "source/quaternius/Blend/Skeleton.blend",
+        "source/quaternius/FBX/Skeleton.fbx",
+        "source/quaternius/OBJ/Skeleton.obj"
+      ],
+      "world_bounds_in_rest_pose": [
+        [
+          -0.7374788522720337,
+          -0.22159051895141602,
+          0.0061798095703125
+        ],
+        [
+          0.7359856963157654,
+          0.20374225080013275,
+          1.6348509788513184
+        ]
+      ],
+      "floor_world": 0.0061798095703125,
+      "source_fps": 30.0,
+      "actions": [
+        {
+          "name": "Skeleton_Attack",
+          "frame_start": 0.0,
+          "frame_end": 28.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Skeleton_Death",
+          "frame_start": 0.0,
+          "frame_end": 11.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Skeleton_Idle",
+          "frame_start": 0.0,
+          "frame_end": 80.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Skeleton_Running",
+          "frame_start": 0.0,
+          "frame_end": 30.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Skeleton_Spawn",
+          "frame_start": 0.0,
+          "frame_end": 87.0,
+          "action_slot_count": 1
+        }
+      ],
+      "configured_actions": {
+        "idle": "Skeleton_Idle",
+        "run": "Skeleton_Running",
+        "death": "Skeleton_Death"
+      },
+      "missing_actions": [],
+      "ground_motion_root": "Hips",
+      "front_to_south_deg": 0,
+      "pack": "quaternius"
+    },
+    {
+      "mesh_names": [
+        "Slime"
+      ],
+      "vertices": 726,
+      "faces": 736,
+      "materials": [
+        "Body",
+        "Eyes"
+      ],
+      "material_textures": [],
+      "rigs": [
+        {
+          "name": "Armature",
+          "bone_names": [
+            "Root",
+            "Body",
+            "Neck",
+            "Head",
+            "RightEye",
+            "LeftEye",
+            "Shoulder.L",
+            "LowerArm.L",
+            "Hand.L",
+            "Shoulder.R",
+            "LowerArm.R",
+            "Hand.R"
+          ]
+        }
+      ],
+      "asset_id": "slime",
+      "category": "enemies",
+      "role": "monster",
+      "source_file": "source/quaternius/Blend/Slime.blend",
+      "available_source_files": [
+        "source/quaternius/Blend/Slime.blend",
+        "source/quaternius/FBX/Slime.fbx",
+        "source/quaternius/OBJ/Slime.obj"
+      ],
+      "world_bounds_in_rest_pose": [
+        [
+          -0.4058839678764343,
+          -0.4898807406425476,
+          -0.004569143056869507
+        ],
+        [
+          0.4058839678764343,
+          0.4898807406425476,
+          0.6188014149665833
+        ]
+      ],
+      "floor_world": -0.004569143056869507,
+      "source_fps": 24.0,
+      "actions": [
+        {
+          "name": "Slime_Attack",
+          "frame_start": 0.0,
+          "frame_end": 15.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Slime_Death",
+          "frame_start": 0.0,
+          "frame_end": 10.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Slime_Idle",
+          "frame_start": 0.0,
+          "frame_end": 60.0,
+          "action_slot_count": 1
+        },
+        {
+          "name": "Slime_Walk",
+          "frame_start": 0.0,
+          "frame_end": 20.0,
+          "action_slot_count": 1
+        }
+      ],
+      "configured_actions": {
+        "idle": "Slime_Idle",
+        "walk": "Slime_Walk",
+        "death": "Slime_Death"
+      },
+      "missing_actions": [],
+      "ground_motion_root": "Root",
+      "front_to_south_deg": -90,
+      "pack": "quaternius"
+    }
+  ],
+  "catalog_pages": [
+    "output/previews/pilot_overview.png"
+  ]
+}

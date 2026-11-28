@@ -1,0 +1,10 @@
+/asset-pipeline/source/
+/asset-pipeline/manifests/cache/
+/asset-pipeline/manifests/logs/
+/asset-pipeline/manifests/*.log
+/asset-pipeline/manifests/*.lock
+/asset-pipeline/scripts/python_dependencies/
+/asset-pipeline/test_app/runtime/
+/asset-pipeline/test_app/preview*.png
+__pycache__/
+*.py[cod]
