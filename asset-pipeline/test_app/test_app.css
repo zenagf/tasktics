@@ -1,0 +1,130 @@
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-base: #fcfcf7;
+    -fx-background-color: #fcfcf7;
+    -fx-text-fill: #202c24;
+}
+.label, .check-box {
+    -fx-text-fill: #202c24;
+}
+.heading {
+    -fx-padding: 16 25 16 23;
+    -fx-border-color: transparent transparent #c8cfc3 transparent;
+    -fx-background-color: #f4f6ef;
+}
+.title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+.secondary {
+    -fx-text-fill: #4c5b50;
+    -fx-font-size: 13px;
+}
+.inspector {
+    -fx-padding: 21 18;
+    -fx-border-color: transparent transparent transparent #c8cfc3;
+    -fx-background-color: #fcfcf7;
+}
+.inspector-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 19px;
+}
+.playback {
+    -fx-padding: 12 0 14 0;
+    -fx-border-color: #c8cfc3 transparent #c8cfc3 transparent;
+}
+.combo-box-base, .play-button {
+    -fx-min-height: 37px;
+    -fx-background-color: #fcfcf7;
+    -fx-background-radius: 4px;
+    -fx-border-color: #68776c;
+    -fx-border-radius: 4px;
+    -fx-text-fill: #202c24;
+}
+.combo-box-base > .list-cell {
+    -fx-padding: 5 2 5 10;
+}
+.combo-box-base > .arrow-button {
+    -fx-padding: 0 11 0 8;
+}
+.combo-box-base:hover, .play-button:hover {
+    -fx-background-color: #edf1e7;
+}
+.combo-box-base:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #edf1e7;
+    -fx-border-color: #aab4a8;
+}
+.combo-box-base:disabled > .list-cell {
+    -fx-opacity: 1;
+    -fx-text-fill: #4c5b50;
+}
+.combo-box-base:disabled .arrow {
+    -fx-opacity: 0;
+}
+.combo-box-base:focused, .play-button:focused {
+    -fx-border-color: #215836;
+    -fx-border-width: 2px;
+}
+.map-button {
+    -fx-min-height: 34px;
+    -fx-padding: 4 13;
+    -fx-background-color: #fcfcf7;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-border-color: #68776c;
+    -fx-text-fill: #202c24;
+}
+.map-button:hover {
+    -fx-background-color: #edf1e7;
+}
+.map-button:focused {
+    -fx-border-color: #215836;
+    -fx-border-width: 2px;
+}
+.play-button {
+    -fx-background-color: #234b35;
+    -fx-border-color: #234b35;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+.play-button:hover {
+    -fx-background-color: #315d43;
+}
+.play-button:focused {
+    -fx-border-color: #fcfcf7;
+    -fx-effect: dropshadow(gaussian, #234b35, 1, 0.8, 0, 0);
+}
+.check-box > .box {
+    -fx-background-color: #fcfcf7;
+    -fx-border-color: #68776c;
+    -fx-border-radius: 3px;
+}
+.check-box:focused > .box {
+    -fx-border-color: #215836;
+    -fx-border-width: 2px;
+}
+.check-box:selected > .box {
+    -fx-background-color: #234b35;
+}
+.check-box:selected > .box > .mark {
+    -fx-background-color: #ffffff;
+}
+.slider {
+    -fx-min-height: 22px;
+}
+.slider > .track {
+    -fx-background-color: #68776c;
+    -fx-background-radius: 2px;
+    -fx-pref-height: 3px;
+}
+.slider > .thumb {
+    -fx-background-color: #234b35;
+}
+.slider:focused > .thumb {
+    -fx-border-color: #fcfcf7;
+    -fx-border-width: 2px;
+    -fx-border-radius: 12px;
+    -fx-effect: dropshadow(gaussian, #234b35, 1, 0.8, 0, 0);
+}
