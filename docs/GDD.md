@@ -1,6 +1,6 @@
-# GDD Projek Ambabo
+# GDD Tasktics
 
-Ambabo adalah game tower defense semi-idle untuk proyek Java OOP. Pemain menyelesaikan tugas nyata, menandainya selesai, lalu memakai hadiahnya untuk mempertahankan satu peta.
+Tasktics adalah game tower defense semi-idle untuk proyek Java OOP. Pemain menyelesaikan tugas nyata, menandainya selesai, lalu memakai hadiahnya untuk mempertahankan satu peta.
 
 ## Asal rancangan
 
@@ -8,7 +8,7 @@ Ambabo adalah game tower defense semi-idle untuk proyek Java OOP. Pemain menyele
 | --- | --- |
 | Diagram GDD awal, hlm. 1 | Checklist vertikal dengan kategori Clean, Assignment, dan Pribadi. Centang menambah stok. Target tugas berupa saran. Peta melebar ketika wave dimulai. Musuh yang sampai ke base memicu lima soal matematika. Base digambarkan sebagai candi. |
 | PoC di tempSprint | Sudah ada sprite, jalur prosedural, penempatan, combat otomatis, pengingat sebelum wave, dan kuis. Riwayat dan stok hilang ketika aplikasi ditutup. Main ulang mengisi ulang stok dari checklist. Wave berhenti di tiga. |
-| MVP ini | Tugas, hadiah, tower, dan wave disimpan lokal. Persiapan terpisah dari daftar tugas. Battle bisa diulang tanpa mengisi kembali hadiah. Ilustrasi referensi dipakai untuk alur layar dan warna. |
+| MVP ini | Tugas, hadiah, tower, dan wave disimpan lokal. Peta persiapan menjadi layar utama wilayah. Battle bisa diulang tanpa mengisi kembali hadiah. |
 
 ## Aturan permainan
 
@@ -22,7 +22,7 @@ Ambabo adalah game tower defense semi-idle untuk proyek Java OOP. Pemain menyele
 
 ## Layar
 
-Beranda mengelola wilayah baru atau lanjut. Tugas dan Riwayat berbagi navigasi dengan Persiapan. Pertempuran menampilkan peta, wave, HP, dan jeda. Kuis dan hasil tampil sebagai modal. Kontrol memakai teks dan sprite yang sudah ada. Sprite base yang ada dipakai sementara sampai ada model candi yang sesuai.
+Beranda membuka peta persiapan saat pemain memilih Wilayah baru atau Lanjutkan. Progres tugas, arah masuk, dan tombol Mulai wave berada di atas peta. Stok serta navigasi berada di bawah peta. Tugas, Riwayat, Panduan, dan Menara tampil sebagai panel di atas peta. Tema Sunlit Tabletop dipakai di seluruh layar. Selama pertempuran, peta melebar dengan HUD wave, HP, Tugas, dan Jeda. Membuka Tugas menjeda wave. Centang tugas untuk langsung menyimpan progres dan mendapat stok yang bisa dipakai saat persiapan berikutnya, termasuk saat mengulang wave. Kuis dan hasil tampil sebagai dialog. Kontrol memakai teks dan sprite yang sudah ada. Sprite base yang ada dipakai sementara sampai ada model candi yang sesuai.
 
 ## Keputusan terbuka
 
