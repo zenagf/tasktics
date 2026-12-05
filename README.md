@@ -20,7 +20,7 @@ Semua kelas ada di package `tasktics`.
 | Folder | Isi |
 | --- | --- |
 | `src/main/java/tasktics` | Kode game. `TaskticsApp` titik masuk, `TaskticsView` dan `Board` tampilan, `Game` dan `WaveManager` battle, `Task` dan `TaskManager` to-do list, `SaveManager` simpanan. |
-| `src/main/resources` | CSS, tabel sprite, sprite game, dan lisensi aset Kenney serta Quaternius. |
+| `src/main/resources` | CSS, tabel sprite, sprite game, dan lisensi aset Kenney serta Quaternius. Sprite dirender dari model 3D dengan pipeline Blender di branch `archive/asset-pipeline`. |
 | `src/check/java/tasktics` | Pemeriksaan otomatis yang dijalankan `-Verify` dan `-VerifyGame`. Ikut dikemas agar exe bisa diuji. |
 | `packaging` | Skrip installer dan launcher portable. |
 
@@ -47,4 +47,3 @@ Jika aplikasi ditutup saat battle, **Lanjutkan** kembali ke persiapan wave yang 
 
 - [GDD](docs/GDD.md)
 - [Matriks fitur dan pengujian](docs/traceability.md)
-- [Pipeline sprite](asset-pipeline/README.md)

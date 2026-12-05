@@ -1,1 +1,0 @@
-Blender sprite renders → Alpha and dimensions passed while Cycles rendered the Kenney colormap black → Check textured pilot sprites against the source palette before batch rendering. Eevee reproduced the palette on the tested installation.
