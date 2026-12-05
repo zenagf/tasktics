@@ -1,0 +1,253 @@
+.root.tasktics {
+    -tasktics-frame: #D8E4DC;
+    -tasktics-panel: #FFFFFF;
+    -tasktics-control: #EDF4EF;
+    -tasktics-input: #F7FAF7;
+    -tasktics-text: #1C2822;
+    -tasktics-muted: #40564A;
+    -tasktics-line: #98AD9F;
+    -tasktics-edge: #23332B;
+    -tasktics-focus: #17583D;
+    -tasktics-action: #B3462F;
+    -tasktics-action-text: #FFF9F3;
+    -tasktics-success: #246446;
+    -tasktics-selected: #D9EDDF;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-background-color: -tasktics-frame;
+    -fx-base: -tasktics-panel;
+    -fx-control-inner-background: -tasktics-input;
+    -fx-control-inner-background-alt: -tasktics-input;
+    -fx-accent: #BBD8C4;
+    -fx-focus-color: -tasktics-focus;
+    -fx-faint-focus-color: transparent;
+}
+.tasktics .label { -fx-text-fill: -tasktics-text; }
+.tasktics .secondary, .tasktics .empty-state, .tasktics .task-name:done { -fx-text-fill: -tasktics-muted; }
+.tasktics .menu-title, .tasktics .screen-title, .tasktics .dialog-title {
+    -fx-font-family: "Georgia";
+    -fx-font-weight: bold;
+}
+.tasktics .menu-title { -fx-font-size: 42px; }
+.tasktics .screen-title, .tasktics .dialog-title { -fx-font-size: 25px; }
+.tasktics .section-title, .tasktics .field-label, .tasktics .task-name,
+.tasktics .equation, .tasktics .daily-progress, .tasktics .hud-label { -fx-font-weight: bold; }
+.tasktics .empty-state { -fx-padding: 24 0; }
+
+.tasktics .preparation-header, .tasktics .battle-hud, .tasktics .stock-bar, .tasktics .territory-nav {
+    -fx-background-color: -tasktics-panel;
+}
+.tasktics .preparation-header, .tasktics .battle-hud {
+    -fx-padding: 8 24;
+    -fx-border-color: transparent transparent -tasktics-edge transparent;
+    -fx-border-width: 0 0 2px 0;
+}
+.tasktics .preparation-header {
+    -fx-min-height: 62px;
+    -fx-spacing: 18px;
+}
+.tasktics .battle-hud { -fx-min-height: 54px; }
+.tasktics .daily-progress { -fx-font-size: 13px; }
+.tasktics .stock-bar {
+    -fx-padding: 10 24 8 24;
+    -fx-border-color: -tasktics-edge transparent transparent transparent;
+    -fx-border-width: 2px 0 0 0;
+}
+.tasktics .territory-nav {
+    -fx-min-height: 52px;
+    -fx-padding: 6 18;
+    -fx-spacing: 8px;
+    -fx-border-color: -tasktics-line transparent transparent transparent;
+}
+
+.tasktics .button, .tasktics .toggle-button {
+    -fx-min-height: 36px;
+    -fx-padding: 4px 12px 6px 12px;
+    -fx-background-color: -tasktics-edge, #B8CCBF, -tasktics-control;
+    -fx-background-insets: 0, 2px, 2px 2px 5px 2px;
+    -fx-background-radius: 5px, 3px, 3px 3px 2px 2px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-radius: 5px;
+    -fx-text-fill: -tasktics-text;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.tasktics .button:hover, .tasktics .toggle-button:hover {
+    -fx-background-color: -tasktics-edge, #B8CCBF, #E3EFE7;
+}
+.tasktics .button:armed, .tasktics .toggle-button:armed {
+    -fx-background-insets: 2px 0 0 0, 4px 2px 2px 2px, 4px 2px 3px 2px;
+    -fx-padding: 6px 12px 4px 12px;
+}
+.tasktics .primary {
+    -fx-background-color: #592D24, #793221, -tasktics-action;
+    -fx-text-fill: -tasktics-action-text;
+    -fx-font-weight: 600;
+    -fx-padding: 4px 15px 6px;
+}
+.tasktics .primary:hover { -fx-background-color: #592D24, #793221, #B64A34; }
+.tasktics .primary:armed {
+    -fx-background-color: #592D24, #793221, #A53B29;
+    -fx-padding: 6px 15px 4px;
+}
+.tasktics .primary > .text { -fx-font-smoothing-type: gray; }
+.tasktics .stock-button:selected, .tasktics #manage-towers:current {
+    -fx-background-color: -tasktics-edge, #426A54, -tasktics-selected;
+    -fx-background-insets: 0, 2px, 2px 2px 5px 6px;
+}
+.tasktics .stock-button:selected:armed {
+    -fx-background-insets: 2px 0 0 0, 4px 2px 2px 2px, 4px 2px 3px 6px;
+}
+.tasktics .button:disabled, .tasktics .toggle-button:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: #96A79D, #D1DED4, #E9EFEB;
+    -fx-text-fill: #496054;
+}
+.tasktics .nav-button, .tasktics .quiet,
+.tasktics .nav-button:disabled, .tasktics .quiet:disabled {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+.tasktics .nav-button { -fx-min-width: 100px; }
+.tasktics .nav-button:hover, .tasktics .quiet:hover { -fx-background-color: #E4EFE7; }
+.tasktics .nav-button:current {
+    -fx-background-color: -tasktics-edge, -tasktics-selected;
+    -fx-background-insets: 0, 2px;
+}
+.tasktics .button:focused, .tasktics .toggle-button:focused, .tasktics .check-box:focused {
+    -fx-border-color: -tasktics-focus;
+    -fx-border-insets: -2px;
+    -fx-border-radius: 7px;
+}
+
+.tasktics .panel-layer {
+    -fx-background-color: rgba(35, 51, 43, 0.18);
+    -fx-padding: 16 28;
+}
+.tasktics .shade {
+    -fx-background-color: rgba(35, 51, 43, 0.46);
+    -fx-padding: 24px;
+}
+.tasktics .territory-panel, .tasktics .dialog {
+    -fx-background-color: #5F7869, -tasktics-edge, -tasktics-panel;
+    -fx-background-insets: 0, 0 0 3px 0, 2px 2px 5px 2px;
+    -fx-background-radius: 6px, 6px, 5px;
+    -fx-padding: 20px;
+}
+.tasktics .dialog { -fx-padding: 24px; }
+.tasktics .panel-scroll, .tasktics .panel-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.tasktics .scroll-bar { -fx-background-color: -tasktics-input; }
+.tasktics .panel-scroll .scroll-bar:vertical { -fx-pref-width: 24px; }
+.tasktics .scroll-bar .thumb {
+    -fx-background-color: #526F5E;
+    -fx-background-insets: 2px;
+    -fx-background-radius: 3px;
+}
+.tasktics .scroll-bar .increment-arrow, .tasktics .scroll-bar .decrement-arrow {
+    -fx-background-color: -tasktics-muted;
+}
+.tasktics .list-row {
+    -fx-padding: 8 4;
+    -fx-border-color: transparent transparent -tasktics-line transparent;
+}
+.tasktics .list-view {
+    -fx-background-color: -tasktics-edge, -tasktics-input;
+    -fx-background-insets: 0, 1;
+}
+.tasktics .list-view:focused {
+    -fx-background-color: -tasktics-focus, -tasktics-input;
+    -fx-background-insets: 0, 2;
+}
+.tasktics .list-cell {
+    -fx-padding: 6 8;
+    -fx-background-color: -tasktics-input;
+    -fx-text-fill: -tasktics-text;
+}
+.tasktics .list-view .list-cell:filled:selected {
+    -fx-background-color: -tasktics-selected;
+    -fx-border-color: transparent transparent transparent -tasktics-focus;
+    -fx-border-width: 0 0 0 3px;
+    -fx-padding: 6 8 6 5;
+}
+
+.tasktics .text-input {
+    -fx-text-fill: -tasktics-text;
+    -fx-prompt-text-fill: -tasktics-muted;
+    -fx-highlight-fill: #CEE4D5;
+    -fx-highlight-text-fill: -tasktics-text;
+}
+.tasktics .text-field, .tasktics .text-area, .tasktics .combo-box-base {
+    -fx-min-height: 28px;
+    -fx-background-color: -tasktics-edge, -tasktics-input;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4px, 3px;
+}
+.tasktics .text-field:focused, .tasktics .text-area:focused, .tasktics .combo-box-base:focused {
+    -fx-background-color: -tasktics-focus, -tasktics-input;
+    -fx-background-insets: 0, 2;
+}
+.tasktics .text-area > .scroll-pane, .tasktics .text-area > .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+.tasktics .text-area .content { -fx-background-color: -tasktics-input; }
+.tasktics .combo-box > .list-cell { -fx-background-color: transparent; }
+.tasktics .date-picker > .text-field, .tasktics .date-picker > .arrow-button,
+.tasktics .combo-box:editable > .text-field, .tasktics .combo-box:editable > .arrow-button {
+    -fx-background-color: transparent;
+}
+.tasktics .combo-box > .arrow-button, .tasktics .date-picker > .arrow-button { -fx-padding: 0 12px 0 8px; }
+.tasktics .combo-box > .arrow-button > .arrow,
+.tasktics .date-picker > .arrow-button > .arrow { -fx-background-color: -tasktics-text; }
+.tasktics .combo-box-popup .list-view {
+    -fx-background-color: #23332B, #FFFFFF;
+    -fx-background-insets: 0, 1;
+}
+.tasktics .combo-box-popup .list-view .list-cell { -fx-background-color: #FFFFFF; -fx-text-fill: #1C2822; }
+.tasktics .combo-box-popup .list-view .list-cell:filled:hover,
+.tasktics .combo-box-popup .list-view .list-cell:filled:focused,
+.tasktics .combo-box-popup .list-view .list-cell:filled:selected { -fx-background-color: #CEE4D5; }
+
+.tasktics .check-box {
+    -fx-alignment: center;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+}
+.tasktics .check-box > .box {
+    -fx-background-color: -tasktics-input;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-border-color: -tasktics-edge;
+    -fx-border-radius: 3px;
+}
+.tasktics .check-box:selected > .box {
+    -fx-background-color: -tasktics-success;
+    -fx-border-color: -tasktics-success;
+}
+.tasktics .check-box:selected > .box > .mark { -fx-background-color: #FFFFFF; }
+.tasktics .progress-bar { -fx-pref-height: 9px; }
+.tasktics .progress-bar > .track, .tasktics .progress-bar > .bar {
+    -fx-background-radius: 3px;
+    -fx-padding: 4px;
+}
+.tasktics .progress-bar > .track {
+    -fx-background-color: #526F5E, -tasktics-frame;
+    -fx-background-insets: 0, 1px;
+}
+.tasktics .progress-bar > .bar {
+    -fx-background-color: #306D50;
+    -fx-background-insets: 1px;
+}
+.tasktics .equation { -fx-font-size: 27px; }
+.tasktics .field-label { -fx-font-size: 13px; }
+.tasktics .form-error, .tasktics .defeat-dialog .dialog-title { -fx-text-fill: #9F3524; }
+.tasktics .label:success, .tasktics .victory-dialog .dialog-title { -fx-text-fill: -tasktics-success; }
+.tasktics .save-notice {
+    -fx-padding: 8 16;
+    -fx-background-color: #F9E2D2;
+    -fx-text-fill: #702D1D;
+}

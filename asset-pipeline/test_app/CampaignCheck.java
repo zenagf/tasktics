@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 final class CampaignCheck {
@@ -63,6 +64,9 @@ final class CampaignCheck {
 
         checkTargeting(Game.Defense.ASSIGNMENT, 2);
         checkTargeting(Game.Defense.PRIBADI, 1);
+        checkSaveLocation(folder.resolve("home"));
+        checkExpandedMap(folder);
+        checkStarterWaves();
         checkProgression(folder);
         checkDefeat();
         Files.writeString(path, "broken");
@@ -73,7 +77,29 @@ final class CampaignCheck {
             require(Files.readString(path).equals("broken") && Files.readString(save.preserve()).equals("broken"),
                 "Corrupt save remains recoverable");
         }
-        System.out.println("Verified persistent tasks and rewards, relocation and upgrades, wave progression, quiz limit and save recovery.");
+        System.out.println("Verified persistent tasks and rewards, relocation and upgrades, wave progression, quiz limit, legacy saves and save recovery.");
+    }
+
+    private static void checkSaveLocation(Path home) throws IOException {
+        Path legacy = home.resolve(".ambabo/territory.properties");
+        Path current = home.resolve(".tasktics/territory.properties");
+        var save = SaveManager.personal(home);
+        Files.createDirectories(legacy.getParent());
+        Files.writeString(legacy, "broken");
+        Path backup = save.preserve();
+        require(backup.getParent().equals(current.getParent()) && Files.readString(backup).equals("broken"),
+            "Preserve a corrupt legacy save before writing to the new location");
+
+        new SaveManager(legacy).write(GameState.newTerritory(1000));
+        String original = Files.readString(legacy);
+        var resumed = save.load();
+        require(resumed.seed() == 1000 && Files.notExists(current), "Load the legacy save before the first write");
+        save.write(resumed);
+        require(Files.readString(legacy).equals(original) && Files.isRegularFile(current),
+            "Writing to the new location keeps the legacy save intact");
+
+        save.write(GameState.newTerritory(1001));
+        require(save.load().seed() == 1001, "Prefer the new save when both locations exist");
     }
 
     private static void checkTargeting(Game.Defense type, int simultaneous) {
@@ -87,6 +113,73 @@ final class CampaignCheck {
             widestVolley = Math.max(widestVolley, targets);
         }
         require(widestVolley == simultaneous, type + " uses the intended number of targets");
+    }
+
+    private static void checkExpandedMap(Path folder) throws IOException {
+        Path file = folder.resolve("original-map.properties");
+        Files.writeString(file, """
+            version=1
+            seed=1000
+            wave=3
+            tasks=1
+            task.0.id=0f048859-1566-4c88-87dc-89b334021720
+            task.0.name=Rapikan meja
+            task.0.category=CLEAN
+            task.0.completed=2026-11-29T02:30:00Z
+            task.0.spent=true
+            defenses=3
+            defense.0.type=PRIBADI
+            defense.0.col=1
+            defense.0.row=2
+            defense.0.level=2
+            defense.1.type=ASSIGNMENT
+            defense.1.col=5
+            defense.1.row=1
+            defense.1.level=3
+            defense.2.type=CLEAN
+            defense.2.col=6
+            defense.2.row=2
+            defense.2.level=1
+            """);
+        var save = new SaveManager(file);
+        var legacy = save.load();
+        var expected = List.of(new GameState.Build(Game.Defense.PRIBADI, 2, 2, 2),
+            new GameState.Build(Game.Defense.ASSIGNMENT, 6, 1, 3), new GameState.Build(Game.Defense.CLEAN, 7, 2, 1));
+        require(legacy.defenses().equals(expected) && legacy.seed() == 1000 && legacy.wave() == 3,
+            "Expanding the map keeps the relative positions, tower levels and wave of a version 1 save");
+        require(legacy.tasks.all().getFirst().rewardSpent && legacy.inventory.count(Game.Defense.CLEAN) == 0,
+            "Expanding the map preserves spent rewards");
+        var road = new Road(legacy.seed());
+        require(Math.abs(road.length(Road.KIRI) - (6.5 + Math.PI / 4)) < 1e-9
+            && Math.abs(road.length(Road.KANAN) - (5.5 + Math.PI / 4)) < 1e-9,
+            "Both approaches gain exactly one tile at seed 1000");
+        save.write(legacy);
+        require(save.load().defenses().equals(expected), "A migrated save loads without shifting defenses again");
+    }
+
+    private static void checkStarterWaves() {
+        int[] layoutSeeds = {1000, 1001, 1002, 1003, 1004, 1008, 1009, 1010, 1011, 1016, 1024, 1061};
+        for (int seed : layoutSeeds) {
+            var state = GameState.newTerritory(seed);
+            var waveOne = prepare(state);
+            checkStarterVictory(waveOne, 1, seed);
+            state.finishBattle(waveOne);
+
+            var preparation = prepare(state);
+            var starter = state.defenses().getFirst();
+            var rightSlot = preparation.sites(starter.type()).stream()
+                .filter(site -> site.col() > preparation.road().baseColumn())
+                .findFirst().orElseThrow();
+            require(state.relocate(preparation, starter, rightSlot), "Move starter to the right on seed " + seed);
+            checkStarterVictory(prepare(state), 2, seed);
+        }
+    }
+
+    private static void checkStarterVictory(Game game, int wave, int seed) {
+        String scenario = "wave " + wave + " on seed " + seed;
+        require(game.launchWave() && game.wave() == wave, "Launch " + scenario);
+        require(finish(game, false) == 0 && game.baseHealth() == Game.NYAWA_BASE_MAKS,
+            "Starter clears " + scenario + " at full health without a quiz");
     }
 
     private static void checkProgression(Path folder) throws IOException {
@@ -156,6 +249,6 @@ final class CampaignCheck {
     }
 
     public static void main(String[] args) throws IOException {
-        run(Files.createTempDirectory("ambabo-campaign-check-"));
+        run(Files.createTempDirectory("tasktics-campaign-check-"));
     }
 }

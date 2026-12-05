@@ -30,7 +30,7 @@ final class Board extends Canvas {
 
     Board(Sprites kumpulanAset) {
         this.kumpulanAset = kumpulanAset;
-        setAccessibleText("Peta Ambabo. Pilih slot dengan tombol arah, lalu tekan Enter untuk pasang tower.");
+        setAccessibleText("Peta Tasktics. Pilih slot dengan tombol arah, lalu tekan Enter untuk pasang tower.");
         setFocusTraversable(true);
     }
 
@@ -138,14 +138,18 @@ final class Board extends Canvas {
             return;
         }
         GraphicsContext konteksGambar = getGraphicsContext2D();
-        konteksGambar.setFill(Color.web(gameView ? "#20362a" : "#e5e8df"));
-        konteksGambar.fillRect(0, 0, lebar, tinggi);
+        if (gameView) {
+            konteksGambar.clearRect(0, 0, lebar, tinggi);
+        } else {
+            konteksGambar.setFill(Color.web("#e5e8df"));
+            konteksGambar.fillRect(0, 0, lebar, tinggi);
+        }
         // Ruang vertikal mencakup tower di baris teratas dan label di bawah base.
         double batasAtas = -161;
         double batasBawah = Road.screenY(Road.BARIS_BASE + 0.55, 0) + 25;
         double ruangVertikal = tinggi - 34;
-        skala = Math.min((lebar - 56) / (7 * Road.PIKSEL_TIMUR), ruangVertikal / (batasBawah - batasAtas));
-        awalX = (lebar - 6 * Road.PIKSEL_TIMUR * skala) / 2;
+        skala = Math.min((lebar - 56) / (Road.JUMLAH_KOLOM * Road.PIKSEL_TIMUR), ruangVertikal / (batasBawah - batasAtas));
+        awalX = (lebar - (Road.JUMLAH_KOLOM - 1) * Road.PIKSEL_TIMUR * skala) / 2;
         awalY = (tinggi - (batasBawah - batasAtas) * skala) / 2 - batasAtas * skala;
         konteksGambar.save();
         konteksGambar.translate(awalX, awalY);
@@ -218,16 +222,22 @@ final class Board extends Canvas {
 
     private void drawTargets(GraphicsContext graphics) {
         graphics.save();
+        Game.Site focused = isFocused() ? selectedTarget() : null;
         for (Game.Site site : targets) {
-            boolean highlighted = site.equals(hovered) || (isFocused() && site.equals(selectedTarget()));
+            boolean keyboardFocus = site.equals(focused);
             double height = defense == Game.Defense.CLEAN ? peta.height(site.x(), site.y()) : Road.TINGGI_RUMPUT;
             double x = Road.screenX(site.x());
             double y = Road.screenY(site.y(), height);
-            graphics.setFill(Color.web(highlighted ? "#625431" : "#263e30", 0.76));
+            graphics.setFill(Color.web("#23332B"));
             graphics.fillOval(x - 33, y - 17, 66, 34);
-            graphics.setStroke(Color.web(highlighted ? "#ffdf83" : "#f7efd3"));
-            graphics.setLineWidth(highlighted ? 4 : 2.6);
-            graphics.strokeOval(x - 33, y - 17, 66, 34);
+            graphics.setStroke(Color.web(site.equals(hovered) ? "#FFB56E" : "#FFFFFF"));
+            graphics.setLineWidth(keyboardFocus ? 4 : 2);
+            graphics.strokeOval(x - 27, y - 11, 54, 22);
+            if (keyboardFocus) {
+                graphics.setStroke(Color.web("#23332B"));
+                graphics.setLineWidth(4);
+                graphics.strokeOval(x - 40, y - 23, 80, 46);
+            }
         }
         graphics.restore();
     }
@@ -264,7 +274,7 @@ final class Board extends Canvas {
         boolean kiriAktif = permainan.isRouteActive(Road.KIRI);
         boolean kananAktif = permainan.isRouteActive(Road.KANAN);
         drawLabel(konteksGambar, kiriAktif ? "Kiri aktif" : "Kiri", Road.screenX(0.12), y, kiriAktif);
-        drawLabel(konteksGambar, kananAktif ? "Kanan aktif" : "Kanan", Road.screenX(5.88), y, kananAktif);
+        drawLabel(konteksGambar, kananAktif ? "Kanan aktif" : "Kanan", Road.screenX(Road.JUMLAH_KOLOM - 1.12), y, kananAktif);
     }
 
     private void drawActiveRoutes(GraphicsContext konteksGambar, Game permainan) {
@@ -307,9 +317,9 @@ final class Board extends Canvas {
 
     private void drawLabel(GraphicsContext konteksGambar, String teks, double x, double y, boolean aktif) {
         konteksGambar.save();
-        konteksGambar.setFill(Color.web(aktif ? "#304133" : "#eef2e7"));
+        konteksGambar.setFill(Color.web(aktif ? "#2A3546" : "#eef2e7"));
         konteksGambar.fillRoundRect(x - 46, y, 92, 25, 8, 8);
-        konteksGambar.setFill(Color.web(aktif ? "#fff3b3" : "#344239"));
+        konteksGambar.setFill(Color.web(aktif ? "#F1F5F9" : "#344239"));
         konteksGambar.setFont(Font.font("Segoe UI", FontWeight.BOLD, 14));
         konteksGambar.setTextAlign(TextAlignment.CENTER);
         konteksGambar.fillText(teks, x, y + 17);

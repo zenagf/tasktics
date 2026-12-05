@@ -8,9 +8,10 @@ final class Road {
     static final double TINGGI_JALUR = 0.1;
     static final int KIRI = 0;
     static final int KANAN = 1;
-    static final int JUMLAH_KOLOM = 7;
+    static final int JUMLAH_KOLOM = 9;
     static final int JUMLAH_BARIS = 5;
     static final int BARIS_BASE = JUMLAH_BARIS - 1;
+    static final int KOLOM_BASE_AWAL = JUMLAH_KOLOM / 2 - 1;
     private static final double PANJANG_BELOKAN = Math.PI / 4;
     private static final double[] JARAK_TANJAKAN = {0, 0.137103, 0.269258, 0.391697, 0.5};
     private static final double[] TINGGI_TANJAKAN = {0.2, 0.1934592, 0.1740729, 0.1425403, TINGGI_JALUR};
@@ -25,11 +26,11 @@ final class Road {
     Road(int seed) {
         this.seed = seed;
         Random acak = new Random(seed);
-        kolomBase = 2 + acak.nextInt(3);
+        kolomBase = KOLOM_BASE_AWAL + acak.nextInt(3);
         barisMasuk[KIRI] = 1 + acak.nextInt(2);
         barisMasuk[KANAN] = 1 + acak.nextInt(2);
         int jalurTanjakan = acak.nextInt(2);
-        kolomTanjakan = jalurTanjakan == KIRI ? 1 : 5;
+        kolomTanjakan = approachColumn(jalurTanjakan);
         barisTanjakan = barisMasuk[jalurTanjakan];
 
         for (int baris = 0; baris < JUMLAH_BARIS; baris++) {
@@ -37,7 +38,7 @@ final class Road {
                 petak[baris][kolom] = "tile";
             }
         }
-        petak[0][2 + acak.nextInt(2)] = "tile_tree_quad";
+        petak[0][KOLOM_BASE_AWAL + acak.nextInt(2)] = "tile_tree_quad";
         for (int kolom = 0; kolom < kolomBase; kolom++) {
             petak[barisMasuk[KIRI]][kolom] = "tile_straight_east";
         }
@@ -65,6 +66,7 @@ final class Road {
 
     int seed() { return seed; }
     int baseColumn() { return kolomBase; }
+    static int approachColumn(int jalur) { return jalur == KIRI ? 2 : JUMLAH_KOLOM - 3; }
     int entryRow(int jalur) { return barisMasuk[jalur]; }
     int mergeRow() { return Math.max(barisMasuk[KIRI], barisMasuk[KANAN]); }
     String tile(int kolom, int baris) { return petak[baris][kolom]; }

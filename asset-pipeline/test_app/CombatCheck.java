@@ -78,7 +78,8 @@ final class CombatCheck {
         Game permainan = aplikasi.newGame(new Road(1000));
         permainan.update(16);
         require(permainan.projectiles().isEmpty() && permainan.towers().isEmpty(), "No shots before the player builds");
-        require(permainan.placeTower(1, permainan.road().entryRow(Road.KIRI) + 1, "Meriam"), "Place the left tower");
+        require(permainan.placeTower(Road.approachColumn(Road.KIRI), permainan.road().entryRow(Road.KIRI) + 1, "Meriam"),
+            "Place the left tower");
         for (int langkah = 0; langkah < 120 && permainan.projectiles().isEmpty(); langkah++) {
             permainan.update(16);
         }
@@ -105,8 +106,9 @@ final class CombatCheck {
             require(permainan.wave() == wave, "Waves progress in order");
             require(permainan.isRouteActive(Road.KIRI) == (wave != 2), "Left route activation");
             require(permainan.isRouteActive(Road.KANAN) == (wave != 1), "Right route activation");
-            require(permainan.enemy(0).position().kolom == (wave == 2 ? 6.5 : -0.5), "Skeleton spawn");
-            require(permainan.enemy(1).position().kolom == (wave == 1 ? -0.5 : 6.5), "Slime spawn");
+            double kanan = Road.JUMLAH_KOLOM - 0.5;
+            require(permainan.enemy(0).position().kolom == (wave == 2 ? kanan : -0.5), "Skeleton spawn");
+            require(permainan.enemy(1).position().kolom == (wave == 1 ? -0.5 : kanan), "Slime spawn");
 
             Road.Point[] posisiMati = new Road.Point[2];
             for (int langkah = 0; langkah < 900 && permainan.wave() == wave && !permainan.isFinished(); langkah++) {
@@ -157,7 +159,7 @@ final class CombatCheck {
         int jumlahBentuk = 0;
         for (int seed = 1000; seed < 1100; seed++) {
             Road peta = new Road(seed);
-            int kolom = peta.baseColumn() - 2;
+            int kolom = peta.baseColumn() - Road.KOLOM_BASE_AWAL;
             int kiri = peta.entryRow(Road.KIRI) - 1;
             int kanan = peta.entryRow(Road.KANAN) - 1;
             if (!bentukPeta[kolom][kiri][kanan]) {
@@ -180,10 +182,11 @@ final class CombatCheck {
                 require(peta.tile(kolom, baris).equals(petaSama.tile(kolom, baris)), "Same seed gives the same tiles");
             }
         }
+        int batasKananMedan = (int) Math.floor(Terrain.TEPI + (Road.JUMLAH_KOLOM - 0.5) * Road.PIKSEL_TIMUR) - 1;
         for (int seed = 1000; seed <= 1002; seed++) {
             Image medan = Terrain.build(new Road(seed), aplikasi.sprites());
             for (int y = 189; y < 753; y += 4) {
-                for (int x = 193; x < 1087; x += 4) {
+                for (int x = 193; x < batasKananMedan; x += 4) {
                     require(medan.getPixelReader().getColor(x, y).getOpacity() == 1, "Generated terrain has no transparent joins");
                 }
             }
@@ -191,8 +194,10 @@ final class CombatCheck {
     }
 
     private static void placeDefense(Game permainan) {
-        require(permainan.placeTower(1, permainan.road().entryRow(Road.KIRI) + 1, "Meriam"), "Place cannon at the left slot");
-        require(permainan.placeTower(5, permainan.road().entryRow(Road.KANAN) - 1, "Panah"), "Place arrow tower at the right slot");
+        require(permainan.placeTower(Road.approachColumn(Road.KIRI), permainan.road().entryRow(Road.KIRI) + 1, "Meriam"),
+            "Place cannon at the left slot");
+        require(permainan.placeTower(Road.approachColumn(Road.KANAN), permainan.road().entryRow(Road.KANAN) - 1, "Panah"),
+            "Place arrow tower at the right slot");
     }
 
     private static void checkPlacement(AssetTest aplikasi) {
@@ -255,8 +260,8 @@ final class CombatCheck {
         Label teksSlot = (Label) layar.lookup("#placement-status");
         require(((Button) layar.lookup(".play-button")).getText().equals("Play"), "Player can build before waves start");
         capture(layar, new File(folder, "preview_slots.png"));
-        Placement.Slot kiri = permainan.placement().findSlot(1, permainan.road().entryRow(Road.KIRI) + 1);
-        Placement.Slot kanan = permainan.placement().findSlot(5, permainan.road().entryRow(Road.KANAN) - 1);
+        Placement.Slot kiri = permainan.placement().findSlot(Road.approachColumn(Road.KIRI), permainan.road().entryRow(Road.KIRI) + 1);
+        Placement.Slot kanan = permainan.placement().findSlot(Road.approachColumn(Road.KANAN), permainan.road().entryRow(Road.KANAN) - 1);
         click(papan, papan.slotCenter(kiri));
         require(kiri.isOccupied() && permainan.towers().size() == 1, "Click installs the selected cannon");
         click(papan, papan.slotCenter(kiri));

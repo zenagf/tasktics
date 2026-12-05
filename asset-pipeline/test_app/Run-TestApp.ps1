@@ -19,8 +19,8 @@ function Get-MavenJar($Artifact, $TargetDirectory) {
     if (Test-Path -LiteralPath $target) { return $target }
     $url = "$maven/$Artifact"
     $pending = "$target.part"
-    Invoke-WebRequest -Uri $url -OutFile $pending -UseBasicParsing
-    $expected = (Invoke-WebRequest -Uri ($url + '.sha1') -UseBasicParsing).Content.Trim()
+    Invoke-WebRequest -Uri $url -OutFile $pending
+    $expected = (Invoke-WebRequest -Uri "$url.sha1").Content.Trim()
     if ((Get-FileHash -LiteralPath $pending -Algorithm SHA1).Hash -ne $expected) {
         throw "Checksum failed for $url"
     }
@@ -52,4 +52,4 @@ if ($Inspect) {
     $launchArgs += '--inspect=true'
 }
 $process = Start-Process -FilePath (Join-Path $jdk 'javaw.exe') -ArgumentList $launchArgs -PassThru
-"Projek Ambabo started (PID $($process.Id))."
+"Tasktics started (PID $($process.Id))."

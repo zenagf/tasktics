@@ -10,23 +10,38 @@ import java.util.Properties;
 import java.util.UUID;
 
 final class SaveManager {
+    private static final String VERSION = "2";
+    private static final int ORIGINAL_MAP_COLUMNS = 7;
     private final Path path;
+    private final Path legacyPath;
 
     SaveManager(Path path) {
-        this.path = path.toAbsolutePath();
+        this(path, null);
     }
 
-    static SaveManager personal() {
-        return new SaveManager(Path.of(System.getProperty("user.home"), ".ambabo", "territory.properties"));
+    private SaveManager(Path path, Path legacyPath) {
+        this.path = path.toAbsolutePath();
+        this.legacyPath = legacyPath;
+    }
+
+    static SaveManager personal(Path home) {
+        return new SaveManager(home.resolve(".tasktics/territory.properties"), home.resolve(".ambabo/territory.properties"));
+    }
+
+    private Path readPath() {
+        return legacyPath != null && Files.notExists(path) ? legacyPath : path;
     }
 
     GameState load() throws IOException {
         Properties data = new Properties();
-        try (var reader = Files.newBufferedReader(path)) {
+        try (var reader = Files.newBufferedReader(readPath())) {
             data.load(reader);
-            if (!required(data, "version").equals("1")) {
-                throw new IllegalArgumentException("Versi simpanan tidak dikenal");
-            }
+            int savedMapColumns = switch (required(data, "version")) {
+                case "1" -> ORIGINAL_MAP_COLUMNS;
+                case VERSION -> Road.JUMLAH_KOLOM;
+                default -> throw new IllegalArgumentException("Versi simpanan tidak dikenal");
+            };
+            int columnOffset = (Road.JUMLAH_KOLOM - savedMapColumns) / 2;
             var state = new GameState(number(data, "seed"), number(data, "wave"));
             var ids = new HashSet<UUID>();
             for (int i = 0, count = number(data, "tasks"); i < count; i++) {
@@ -53,8 +68,12 @@ final class SaveManager {
             }
             for (int i = 0, count = number(data, "defenses"); i < count; i++) {
                 String key = "defense." + i + ".";
+                int column = number(data, key + "col");
+                if (column < 0 || column >= savedMapColumns) {
+                    throw new IllegalArgumentException("Kolom pertahanan tidak valid");
+                }
                 state.restore(new GameState.Build(Game.Defense.valueOf(required(data, key + "type")),
-                    number(data, key + "col"), number(data, key + "row"), number(data, key + "level")));
+                    column + columnOffset, number(data, key + "row"), number(data, key + "level")));
             }
             state.prepare(new Game(new Road(state.seed()), 0, 0, state.wave()));
             return state;
@@ -65,7 +84,7 @@ final class SaveManager {
 
     void write(GameState state) throws IOException {
         Properties data = new Properties();
-        data.setProperty("version", "1");
+        data.setProperty("version", VERSION);
         data.setProperty("seed", Integer.toString(state.seed()));
         data.setProperty("wave", Integer.toString(state.wave()));
         var tasks = state.tasks.all();
@@ -97,10 +116,10 @@ final class SaveManager {
             data.setProperty(key + "level", Integer.toString(defense.level()));
         }
         Files.createDirectories(path.getParent());
-        Path pending = Files.createTempFile(path.getParent(), "ambabo-", ".save");
+        Path pending = Files.createTempFile(path.getParent(), "tasktics-", ".save");
         try {
             try (var writer = Files.newBufferedWriter(pending)) {
-                data.store(writer, "Projek Ambabo");
+                data.store(writer, "Tasktics");
             }
             try {
                 Files.move(pending, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -113,7 +132,9 @@ final class SaveManager {
     }
 
     Path preserve() throws IOException {
-        return Files.copy(path, path.resolveSibling(path.getFileName() + ".backup-" + UUID.randomUUID()));
+        Path source = readPath();
+        Files.createDirectories(path.getParent());
+        return Files.copy(source, path.resolveSibling(path.getFileName() + ".backup-" + UUID.randomUUID()));
     }
 
     private static String required(Properties data, String key) {

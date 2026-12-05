@@ -14,16 +14,29 @@ import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.util.converter.LocalDateStringConverter;
 
-final class AmbaboView {
+final class TaskticsView {
     private static final int GOAL = 5;
     private static final Locale INDONESIAN = Locale.forLanguageTag("id-ID");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", INDONESIAN);
     private static final DateTimeFormatter DUE = DateTimeFormatter.ofPattern("d MMM, HH:mm", INDONESIAN);
-    private enum Screen { MENU, TASKS, HISTORY, PREPARATION, BATTLE }
+    private static final PseudoClass SUCCESS = PseudoClass.getPseudoClass("success");
+    private enum Screen { MENU, PREPARATION, BATTLE }
+    private enum Panel {
+        TASKS("nav-tasks"), HISTORY("nav-history"), GUIDE("nav-guide"), TOWERS("manage-towers");
+
+        final String openerId;
+
+        Panel(String openerId) { this.openerId = openerId; }
+    }
 
     private final Sprites sprites;
     private final SaveManager saves;
@@ -32,12 +45,14 @@ final class AmbaboView {
     private final BorderPane layout = new BorderPane();
     private final StackPane root = new StackPane(layout);
     private final StackPane shade = new StackPane();
+    private final VBox footer = new VBox();
+    private final StackPane territory = new StackPane();
+    private final StackPane panelLayer = new StackPane();
     private final Pane map = new Pane();
     private final Board board;
     private final Label saveNotice = label("", "save-notice");
-    private final Label daily = label("", "secondary");
+    private final Label daily = label("", "daily-progress");
     private final ProgressBar progress = new ProgressBar();
-    private final Label taskStock = label("", "secondary");
     private final Label taskNotice = label("", "secondary");
     private final Label placementNote = label("", "secondary");
     private final Label hp = label("", "hud-label");
@@ -46,6 +61,7 @@ final class AmbaboView {
     private Stage window;
     private Node previousFocus;
     private Screen screen;
+    private Panel panel;
     private GameState state;
     private Game game;
     private Game.Defense pendingBuild;
@@ -56,7 +72,7 @@ final class AmbaboView {
     private boolean paused;
     private boolean reminderShown;
 
-    AmbaboView(Sprites sprites, SaveManager saves, Random random) {
+    TaskticsView(Sprites sprites, SaveManager saves, Random random) {
         this.sprites = sprites;
         this.saves = saves;
         this.random = random;
@@ -65,13 +81,23 @@ final class AmbaboView {
 
     void show(Stage stage, File folder, boolean verify) {
         window = stage;
-        root.getStyleClass().add("ambabo");
+        root.getStyleClass().add("tasktics");
         shade.getStyleClass().add("shade");
         shade.setVisible(false);
         root.getChildren().add(shade);
+        panelLayer.getStyleClass().add("panel-layer");
+        panelLayer.setVisible(false);
+        panelLayer.managedProperty().bind(panelLayer.visibleProperty());
+        territory.getChildren().setAll(map, panelLayer);
         saveNotice.visibleProperty().bind(saveNotice.textProperty().isNotEmpty());
         saveNotice.managedProperty().bind(saveNotice.visibleProperty());
-        layout.setBottom(saveNotice);
+        saveNotice.setMaxWidth(Double.MAX_VALUE);
+        layout.setBottom(footer);
+        daily.setId("daily-count");
+        progress.setMaxWidth(Double.MAX_VALUE);
+        progress.setAccessibleText("Progres tugas harian");
+        taskNotice.visibleProperty().bind(taskNotice.textProperty().isNotEmpty());
+        taskNotice.managedProperty().bind(taskNotice.visibleProperty());
         setupBoard();
         try {
             state = saves.load();
@@ -82,9 +108,15 @@ final class AmbaboView {
             saveNotice.setText("Simpanan tidak terbaca. File lama akan disalin sebelum wilayah baru dibuat.");
         }
         scene = new Scene(root, 1120, 700);
-        scene.getStylesheets().add(new File(folder, "ambabo.css").toURI().toString());
+        scene.getStylesheets().add(new File(folder, "tasktics.css").toURI().toString());
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE && panel != null && !shade.isVisible()) {
+                closePanel(true);
+                event.consume();
+            }
+        });
         showMenu();
-        window.setTitle("Projek Ambabo");
+        window.setTitle("Tasktics");
         window.setMinWidth(870);
         window.setMinHeight(670);
         window.setScene(scene);
@@ -96,7 +128,7 @@ final class AmbaboView {
         });
         window.show();
         if (verify) {
-            Platform.runLater(() -> AmbaboCheck.run(this, saves));
+            Platform.runLater(() -> TaskticsCheck.run(this, saves));
             return;
         }
         AnimationTimer timer = new AnimationTimer() {
@@ -108,10 +140,15 @@ final class AmbaboView {
                     tick(Math.min(40, (now - previous) / 1_000_000.0));
                 }
                 previous = now;
-                if (screen == Screen.TASKS && !shade.isVisible() && now - lastDayCheck > 1_000_000_000L) {
+                if ((screen == Screen.PREPARATION || panel == Panel.TASKS)
+                    && !shade.isVisible() && now - lastDayCheck > 1_000_000_000L) {
                     lastDayCheck = now;
                     if (!LocalDate.now(zone).equals(taskDay)) {
-                        showTasks();
+                        if (panel == Panel.TASKS) {
+                            showTasks();
+                        } else {
+                            updateTaskSummary();
+                        }
                     }
                 }
             }
@@ -121,17 +158,19 @@ final class AmbaboView {
     }
 
     private void setupBoard() {
+        map.setBackground(tabletopGrid());
         map.getChildren().add(board);
         map.setMinSize(0, 0);
         map.setId("battlefield");
         board.setId("game-board");
         board.setManaged(false);
+        board.setFocusTraversable(false);
         board.widthProperty().bind(map.widthProperty());
         board.heightProperty().bind(map.heightProperty());
         board.widthProperty().addListener(event -> render());
         board.heightProperty().addListener(event -> render());
         board.focusedProperty().addListener(event -> render());
-        board.setAccessibleText("Peta pertahanan. Pilih titik dengan tombol arah, lalu tekan Enter.");
+        board.setAccessibleHelp("Gunakan tombol arah untuk memilih titik. Tekan Enter untuk memasang atau Escape untuk kembali.");
         board.setOnMouseMoved(event -> {
             Game.Site site = board.targetAt(event.getX(), event.getY());
             board.setCursor(site == null ? Cursor.DEFAULT : Cursor.HAND);
@@ -149,10 +188,14 @@ final class AmbaboView {
         });
         board.setOnKeyPressed(event -> {
             switch (event.getCode()) {
-                case LEFT, UP -> board.moveTarget(-1);
-                case RIGHT, DOWN -> board.moveTarget(1);
+                case LEFT, UP -> moveBoardTarget(-1);
+                case RIGHT, DOWN -> moveBoardTarget(1);
                 case ENTER, SPACE -> place(board.selectedTarget());
-                case ESCAPE -> selectBuild(null);
+                case ESCAPE -> {
+                    Node control = placementControl();
+                    selectBuild(null);
+                    restorePlacementFocus(control);
+                }
                 default -> { return; }
             }
             render();
@@ -161,10 +204,11 @@ final class AmbaboView {
     }
 
     private void showMenu() {
-        VBox menu = new VBox(16, label("Projek Ambabo", "menu-title"),
+        closePanel(false);
+        VBox menu = new VBox(16, label("Tasktics", "menu-title"),
             label("Selesaikan tugas, bangun pertahanan, lalu mulai wave.", "secondary"));
         menu.setAlignment(Pos.CENTER);
-        Button resume = button("Lanjutkan", "continue", "primary", this::showTasks);
+        Button resume = button("Lanjutkan", "continue", "primary", this::showPreparation);
         resume.setDisable(state == null);
         Button newGame = button("Wilayah baru", "new-game", state == null ? "primary" : "", () -> {
             if (state == null && !corrupted) {
@@ -182,7 +226,21 @@ final class AmbaboView {
             action.setPrefWidth(216);
             menu.getChildren().add(action);
         }
-        show(Screen.MENU, menu);
+        show(Screen.MENU, null, menu);
+        (state == null ? newGame : resume).requestFocus();
+    }
+
+    private static Background tabletopGrid() {
+        int spacing = 24;
+        WritableImage tile = new WritableImage(spacing, spacing);
+        var pixels = tile.getPixelWriter();
+        Color line = Color.web("#23332B", 0.10);
+        for (int i = 0; i < spacing; i++) {
+            pixels.setColor(i, 0, line);
+            pixels.setColor(0, i, line);
+        }
+        return new Background(new BackgroundImage(tile, BackgroundRepeat.REPEAT, BackgroundRepeat.REPEAT,
+            BackgroundPosition.DEFAULT, BackgroundSize.DEFAULT));
     }
 
     private void newTerritory() {
@@ -201,16 +259,14 @@ final class AmbaboView {
         dirty = false;
         reminderShown = false;
         saveNotice.setText("");
-        showTasks();
+        showPreparation();
     }
 
     private void showTasks() {
-        taskDay = LocalDate.now(zone);
-        Button add = button("Tambah tugas", "add-task", "", () -> editTask(null));
-        Button next = button("Ke persiapan", "to-preparation", "primary", this::showPreparation);
-        progress.setMaxWidth(Double.MAX_VALUE);
-        daily.setId("daily-count");
-        taskNotice.setText("");
+        boolean battle = screen == Screen.BATTLE;
+        Button add = button("Tambah tugas", "add-task", battle ? "" : "primary", () -> editTask(null));
+        taskNotice.setText(battle ? "Wave dijeda. Stok bisa dipakai saat persiapan." : "");
+        taskNotice.pseudoClassStateChanged(SUCCESS, false);
         updateTaskSummary();
         VBox rows = new VBox();
         for (Task task : state.tasks.all()) {
@@ -221,23 +277,35 @@ final class AmbaboView {
         if (rows.getChildren().isEmpty()) {
             rows.getChildren().add(label("Tambahkan tugas yang ingin kamu selesaikan.", "empty-state"));
         }
-        showList(Screen.TASKS, line(label("Tugas hari ini", "screen-title"), spring(), add, next), rows,
-            new VBox(4, daily, progress, taskStock, taskNotice));
+        if (taskNotice.getParent() instanceof VBox previous) {
+            previous.getChildren().remove(taskNotice);
+        }
+        ScrollPane list = panelScroll(rows);
+        VBox.setVgrow(list, Priority.ALWAYS);
+        showPanel(Panel.TASKS, "Tugas hari ini", new VBox(8, taskNotice, list), battle ? null : add, add);
     }
 
     private void updateTaskSummary() {
-        long completed = state.tasks.completedOn(LocalDate.now(zone), zone);
-        daily.setText(completed + " selesai hari ini. Target saran " + GOAL + " tugas.");
+        taskDay = LocalDate.now(zone);
+        long completed = state.tasks.completedOn(taskDay, zone);
+        daily.setText(completed + " / " + GOAL + " tugas hari ini");
         progress.setProgress(Math.min(1, (double) completed / GOAL));
-        taskStock.setText("Stok ranjau " + state.inventory.count(Game.Defense.CLEAN)
-            + ", menara area " + state.inventory.count(Game.Defense.ASSIGNMENT)
-            + ", menara tunggal " + state.inventory.count(Game.Defense.PRIBADI));
+        stockButtons.forEach((type, item) -> {
+            int count = state.inventory.count(type);
+            item.setText(defenseName(type) + " (" + count + ")");
+            item.setDisable(count < Inventory.BUILD_COST);
+        });
+        if (pendingBuild == null && moving == null) {
+            placementNote.setText(preparationHint());
+        }
     }
 
     private HBox taskRow(Task task) {
         CheckBox done = new CheckBox();
         done.setId("task-" + task.id);
-        done.setAccessibleText("Tugas selesai: " + task.name);
+        done.setMinSize(28, 28);
+        done.setPickOnBounds(true);
+        done.setAccessibleText("Tandai selesai: " + task.name);
         done.setSelected(task.completedAt != null);
         Label name = label(task.name, "task-name");
         String info = task.category.label + (task.deadline == null ? "" : ", tenggat " + DUE.format(task.deadline));
@@ -247,11 +315,14 @@ final class AmbaboView {
         }
         HBox.setHgrow(summary, Priority.ALWAYS);
         var edit = button("Ubah", "edit-" + task.id, "quiet", () -> editTask(task));
+        edit.setAccessibleText("Ubah tugas " + task.name);
         var doneStyle = PseudoClass.getPseudoClass("done");
         done.setOnAction(event -> {
             state.tasks.setDone(task, done.isSelected(), Instant.now());
+            String reward = screen == Screen.BATTLE ? "Satu stok ditambahkan untuk persiapan." : "Satu stok ditambahkan.";
             taskNotice.setText(task.rewardSpent ? "Stok dari tugas ini sudah terpakai."
-                : (done.isSelected() ? "Satu stok ditambahkan." : "Satu stok ditarik."));
+                : (done.isSelected() ? reward : "Satu stok ditarik."));
+            taskNotice.pseudoClassStateChanged(SUCCESS, done.isSelected() && !task.rewardSpent);
             name.pseudoClassStateChanged(doneStyle, done.isSelected());
             save();
             updateTaskSummary();
@@ -273,9 +344,12 @@ final class AmbaboView {
                 Button reopen = button("Buka kembali", "reopen-" + task.id, "quiet", () -> {
                     state.tasks.setDone(task, false, Instant.now());
                     save();
+                    updateTaskSummary();
                     showHistory();
                 });
                 Button edit = button("Ubah", "edit-" + task.id, "quiet", () -> editTask(task));
+                reopen.setAccessibleText("Buka kembali tugas " + task.name);
+                edit.setAccessibleText("Ubah tugas " + task.name);
                 group.getChildren().add(listRow(summary, reopen, edit));
             }
         }
@@ -284,20 +358,7 @@ final class AmbaboView {
         if (grouped.isEmpty()) {
             rows.getChildren().add(label("Tugas yang selesai akan muncul di sini.", "empty-state"));
         }
-        showList(Screen.HISTORY, label("Riwayat tugas", "screen-title"), rows, null);
-    }
-
-    private void showList(Screen page, Node title, Node rows, Node summary) {
-        ScrollPane list = scroll(rows);
-        VBox.setVgrow(list, Priority.ALWAYS);
-        VBox body = new VBox(16, title);
-        if (summary != null) {
-            body.getChildren().add(summary);
-        }
-        body.getChildren().add(list);
-        body.setMaxWidth(850);
-        body.getStyleClass().add("page");
-        show(page, new StackPane(body));
+        showPanel(Panel.HISTORY, "Riwayat tugas", panelScroll(rows), null);
     }
 
     private void editTask(Task task) {
@@ -315,39 +376,70 @@ final class AmbaboView {
         description.setId("task-description-input");
         TextField criteria = text(adding ? "" : task.criteria, "task-criteria-input", "Misalnya, buku sudah disusun");
         LocalDateTime deadline = adding ? null : task.deadline;
-        TextField date = text(deadline == null ? "" : deadline.toLocalDate().toString(), "task-date-input", "TTTT-BB-HH");
-        TextField time = text(deadline == null ? "" : deadline.toLocalTime().toString(), "task-time-input", "JJ:MM");
+        DatePicker date = new DatePicker(deadline == null ? null : deadline.toLocalDate());
+        date.setId("task-date-input");
+        date.setPromptText("Pilih tanggal");
+        date.setEditable(false);
+        date.setShowWeekNumbers(false);
+        date.setMaxWidth(Double.MAX_VALUE);
+        date.setConverter(new LocalDateStringConverter(DateTimeFormatter.ISO_LOCAL_DATE, DateTimeFormatter.ISO_LOCAL_DATE));
+
+        ComboBox<String> time = new ComboBox<>();
+        time.setId("task-time-input");
+        time.setPromptText("JJ:MM");
+        time.setEditable(true);
+        time.setVisibleRowCount(8);
+        time.setMaxWidth(Double.MAX_VALUE);
+        for (int minute = 0; minute < 24 * 60; minute += 30) {
+            time.getItems().add(LocalTime.MIDNIGHT.plusMinutes(minute).toString());
+        }
+        time.setValue(deadline == null ? null : deadline.toLocalTime().toString());
         VBox dateField = field("Tanggal tenggat", date);
         VBox timeField = field("Jam tenggat", time);
         HBox.setHgrow(dateField, Priority.ALWAYS);
         HBox.setHgrow(timeField, Priority.ALWAYS);
         Label error = label("", "form-error");
+        error.setId("deadline-error");
+
+        Button clearDeadline = button("Hapus tenggat", "clear-deadline", "quiet", () -> {
+            date.setValue(null);
+            time.setValue(null);
+            time.getEditor().clear();
+            error.setText("");
+            date.requestFocus();
+        });
+        clearDeadline.visibleProperty().bind(date.valueProperty().isNotNull().or(time.getEditor().textProperty().isNotEmpty()));
 
         Button submit = button("Simpan tugas", "save-task", "primary", () -> {
-            try {
-                LocalDateTime due = null;
-                if (!date.getText().isBlank()) {
-                    LocalTime end = time.getText().isBlank() ? LocalTime.of(23, 59) : LocalTime.parse(time.getText().strip());
-                    due = LocalDate.parse(date.getText().strip()).atTime(end);
-                } else if (!time.getText().isBlank()) {
-                    error.setText("Isi tanggal untuk menetapkan jam tenggat.");
-                    return;
-                }
-                Task edited = adding ? new Task(UUID.randomUUID(), name.getText().strip(), category.getValue()) : task;
-                edited.name = name.getText().strip();
-                edited.category = category.getValue();
-                edited.description = description.getText().strip();
-                edited.criteria = criteria.getText().strip();
-                edited.deadline = due;
-                if (adding) {
-                    state.tasks.add(edited);
-                }
-                save();
-                closeDialog();
-                refreshTaskScreen();
-            } catch (DateTimeException invalid) {
-                error.setText("Gunakan tanggal seperti 2026-11-29 dan jam seperti 17:30.");
+            LocalDate day = date.getValue();
+            String timeText = time.getEditor().getText().strip();
+            if (day == null && !timeText.isEmpty()) {
+                error.setText("Pilih tanggal untuk menetapkan jam tenggat.");
+                date.requestFocus();
+                return;
             }
+            LocalDateTime due = null;
+            try {
+                if (day != null) {
+                    due = day.atTime(timeText.isEmpty() ? LocalTime.of(23, 59) : LocalTime.parse(timeText));
+                }
+            } catch (DateTimeException invalid) {
+                error.setText("Masukkan jam seperti 17:30.");
+                time.requestFocus();
+                return;
+            }
+            Task edited = adding ? new Task(UUID.randomUUID(), name.getText().strip(), category.getValue()) : task;
+            edited.name = name.getText().strip();
+            edited.category = category.getValue();
+            edited.description = description.getText().strip();
+            edited.criteria = criteria.getText().strip();
+            edited.deadline = due;
+            if (adding) {
+                state.tasks.add(edited);
+            }
+            save();
+            closeDialog();
+            refreshTaskPanel(adding ? "task-" + edited.id : "edit-" + edited.id);
         });
         submit.disableProperty().bind(Bindings.createBooleanBinding(() -> name.getText().isBlank(), name.textProperty()));
         submit.setDefaultButton(true);
@@ -359,26 +451,96 @@ final class AmbaboView {
                     "Hapus tugas", () -> {
                         state.tasks.remove(task);
                         save();
-                        refreshTaskScreen();
+                        refreshTaskPanel(null);
                     });
             });
             buttons.getChildren().addAll(0, List.of(delete, spring()));
         }
         card.getChildren().addAll(field("Nama tugas", name), field("Kategori", category),
             field("Deskripsi (opsional)", description), field("Kriteria selesai (opsional)", criteria),
-            line(dateField, timeField), error, buttons);
+            line(dateField, timeField), line(error, spring(), clearDeadline), buttons);
         name.requestFocus();
     }
 
-    private void refreshTaskScreen() {
-        if (screen == Screen.HISTORY) {
+    private void refreshTaskPanel(String focusId) {
+        updateTaskSummary();
+        if (panel == Panel.HISTORY) {
             showHistory();
         } else {
             showTasks();
         }
+        if (focusId != null) {
+            panelLayer.applyCss();
+            panelLayer.layout();
+            Node target = scene.lookup("#" + focusId);
+            if (target != null) {
+                target.requestFocus();
+                ScrollPane list = (ScrollPane) scene.lookup("#panel-scroll");
+                Node content = list.getContent();
+                double viewportHeight = list.getViewportBounds().getHeight();
+                double travel = content.getLayoutBounds().getHeight() - viewportHeight;
+                if (travel > 0) {
+                    var targetBounds = content.sceneToLocal(target.localToScene(target.getBoundsInLocal()));
+                    double firstVisiblePosition = Math.clamp(targetBounds.getMaxY() - viewportHeight, 0, travel);
+                    double lastVisiblePosition = Math.clamp(targetBounds.getMinY(), firstVisiblePosition, travel);
+                    double scrollPosition = Math.clamp(list.getVvalue() * travel, firstVisiblePosition, lastVisiblePosition);
+                    list.setVvalue(scrollPosition / travel);
+                }
+            }
+        }
     }
 
     private void showPreparation() {
+        closePanel(false);
+
+        Button start = button("Mulai wave " + state.wave(), "start-wave", "primary", () -> {
+            closePanel(false);
+            focus("start-wave");
+            requestWave();
+        });
+        VBox dailyStatus = new VBox(4, daily, progress);
+        dailyStatus.setPrefWidth(216);
+        HBox header = line(dailyStatus, spring(),
+            label("Jalur masuk " + WaveManager.entrances(state.wave()).toLowerCase(INDONESIAN), "hud-label"), start);
+        header.getStyleClass().add("preparation-header");
+
+        HBox stocks = line();
+        stockButtons.clear();
+        for (Game.Defense type : Game.Defense.values()) {
+            ToggleButton item = new ToggleButton();
+            item.setId("stock-" + type.name().toLowerCase(Locale.ROOT));
+            item.getStyleClass().add("stock-button");
+            item.setOnAction(event -> {
+                closePanel(false);
+                selectBuild(pendingBuild == type ? null : type);
+            });
+            stockButtons.put(type, item);
+            stocks.getChildren().add(item);
+        }
+        stocks.getChildren().addAll(spring(), button("Menara", "manage-towers", "", this::showTowers),
+            button("Ganti peta", "change-map", "", this::changeMap));
+        VBox stockBar = new VBox(5, stocks, placementNote);
+        placementNote.setId("placement-note");
+        stockBar.getStyleClass().add("stock-bar");
+
+        HBox navigation = line(
+            nav("Panduan", "nav-guide", this::showGuide),
+            nav("Tugas", "nav-tasks", this::showTasks),
+            nav("Peta", "nav-prep", () -> {
+                closePanel(false);
+                focus("nav-prep");
+            }),
+            nav("Riwayat", "nav-history", this::showHistory),
+            nav("Beranda", "nav-menu", this::showMenu));
+        navigation.setAlignment(Pos.CENTER);
+        navigation.getStyleClass().add("territory-nav");
+        show(Screen.PREPARATION, header, territory, stockBar, navigation);
+        updateNavigation();
+        reloadPreparation();
+        focus("nav-prep");
+    }
+
+    private void reloadPreparation() {
         Game previous = game;
         game = new Game(new Road(state.seed()), sprites.animation("skeleton", "death", "east").duration(),
             sprites.animation("slime", "death", "east").duration(), state.wave());
@@ -386,29 +548,18 @@ final class AmbaboView {
         if (previous == null || previous.road().seed() != state.seed()) {
             board.setMap(game);
         }
-        board.setFocusTraversable(true);
-        pendingBuild = null;
-        moving = null;
-        board.setTargets(null, List.of());
+        updateTaskSummary();
+        selectBuild(null);
+    }
 
-        VBox stocks = new VBox(6);
-        stockButtons.clear();
-        for (Game.Defense type : Game.Defense.values()) {
-            int count = state.inventory.count(type);
-            ToggleButton item = new ToggleButton(defenseName(type) + " (" + count + ")");
-            item.setId("stock-" + type.name().toLowerCase(Locale.ROOT));
-            item.setMaxWidth(Double.MAX_VALUE);
-            item.getStyleClass().add("stock-button");
-            item.setDisable(count < Inventory.BUILD_COST);
-            item.setOnAction(event -> selectBuild(pendingBuild == type ? null : type));
-            stockButtons.put(type, item);
-            stocks.getChildren().add(item);
-        }
-
+    private void showTowers() {
         ListView<GameState.Build> towers = new ListView<>();
         towers.setId("towers");
+        towers.setAccessibleText("Menara terpasang");
         towers.getItems().setAll(state.defenses().stream().filter(build -> build.type() != Game.Defense.CLEAN).toList());
-        towers.setPrefHeight(106);
+        towers.setPrefHeight(164);
+        towers.setMinHeight(0);
+        VBox.setVgrow(towers, Priority.ALWAYS);
         towers.setCellFactory(view -> new ListCell<>() {
             @Override protected void updateItem(GameState.Build build, boolean empty) {
                 super.updateItem(build, empty);
@@ -417,14 +568,23 @@ final class AmbaboView {
             }
         });
         Button relocate = button("Pindah", "relocate-tower", "", () -> {
-            selectBuild(null);
+            closePanel(false);
             moving = towers.getSelectionModel().getSelectedItem();
             showTargets(moving.type(), "Pilih slot kosong untuk memindahkan menara.");
         });
         Button upgrade = button("Upgrade", "upgrade-tower", "", () -> {
-            if (state.upgrade(towers.getSelectionModel().getSelectedItem())) {
+            var selected = towers.getSelectionModel().getSelectedItem();
+            if (state.upgrade(selected)) {
                 save();
-                showPreparation();
+                reloadPreparation();
+                int index = towers.getSelectionModel().getSelectedIndex();
+                var upgraded = state.defenses().stream()
+                    .filter(build -> build.col() == selected.col() && build.row() == selected.row())
+                    .findFirst().orElseThrow();
+                towers.getItems().set(index, upgraded);
+                towers.getSelectionModel().clearSelection();
+                towers.getSelectionModel().select(index);
+                towers.requestFocus();
                 placementNote.setText("Level menara naik.");
             }
         });
@@ -437,30 +597,15 @@ final class AmbaboView {
             upgrade.setDisable(!canUpgrade);
             upgrade.setText(build == null || build.level() >= Inventory.MAX_LEVEL ? "Upgrade" : "Upgrade (" + build.level() + ")");
         });
-        Button start = button("Mulai wave " + state.wave(), "start-wave", "primary", this::requestWave);
-        start.setMaxWidth(Double.MAX_VALUE);
-        placementNote.setText(preparationHint());
-        Button changeMap = button("Ganti peta", "change-map", "", this::changeMap);
-        VBox side = new VBox(10, label("Persiapan", "screen-title"),
-            line(label("Seed " + state.seed(), "secondary"), spring(), changeMap),
-            label("Jalur masuk " + WaveManager.entrances(state.wave()).toLowerCase(INDONESIAN), "secondary"),
-            label("Stok pertahanan", "section-title"), stocks, label("Menara terpasang", "section-title"),
-            towers, line(relocate, upgrade), placementNote, start);
-        side.getStyleClass().add("prep-controls");
-        ScrollPane sidebar = scroll(side);
-        sidebar.setPrefWidth(282);
-        sidebar.setMinWidth(250);
-        detachMap();
-        HBox body = new HBox(sidebar, map);
-        HBox.setHgrow(map, Priority.ALWAYS);
-        show(Screen.PREPARATION, body);
-        render();
+        showPanel(Panel.TOWERS, "Menara terpasang", new VBox(10, towers, actions(relocate, upgrade)), towers);
     }
 
     private void changeMap() {
+        closePanel(false);
+        focus("change-map");
         if (state.changeMap(game, random.nextInt(1000, 10_000))) {
             save();
-            showPreparation();
+            reloadPreparation();
             placementNote.setText("Peta diganti. Cek posisi pertahanan sebelum mulai.");
         } else {
             placementNote.setText("Belum ada peta lain yang muat semua pertahanan.");
@@ -470,7 +615,7 @@ final class AmbaboView {
     private String preparationHint() {
         boolean hasStock = stockButtons.values().stream().anyMatch(button -> !button.isDisabled());
         return hasStock ? "Pilih stok, lalu klik titik di peta."
-            : "Pilih menara terpasang untuk memindahkannya.";
+            : "Centang tugas selesai untuk mendapat stok pertahanan.";
     }
 
     private static String defenseName(Game.Defense defense) {
@@ -496,6 +641,8 @@ final class AmbaboView {
     private void showTargets(Game.Defense type, String hint) {
         var sites = game.sites(type);
         board.setTargets(type, sites);
+        board.setFocusTraversable(!sites.isEmpty());
+        describeBoardTarget();
         placementNote.setText(type != null && sites.isEmpty() ? "Semua titik pemasangan sudah terisi." : hint);
         if (!sites.isEmpty()) {
             board.requestFocus();
@@ -504,15 +651,40 @@ final class AmbaboView {
     }
 
     private void place(Game.Site site) {
-        if (screen != Screen.PREPARATION || shade.isVisible() || site == null) {
+        if (screen != Screen.PREPARATION || panel != null || shade.isVisible() || site == null) {
             return;
         }
+        Node control = placementControl();
         boolean changed = moving != null ? state.relocate(game, moving, site) : state.build(game, site, pendingBuild);
         if (changed) {
             String text = moving != null ? "Menara dipindah." : "Pertahanan terpasang.";
             save();
-            showPreparation();
+            reloadPreparation();
             placementNote.setText(text);
+            restorePlacementFocus(control);
+        }
+    }
+
+    private void moveBoardTarget(int direction) {
+        board.moveTarget(direction);
+        describeBoardTarget();
+    }
+
+    private void describeBoardTarget() {
+        Game.Site site = board.selectedTarget();
+        String position = site == null ? "" : " Kolom " + (site.col() + 1) + ", baris " + (site.row() + 1) + ".";
+        board.setAccessibleText("Peta pertahanan." + position);
+    }
+
+    private Node placementControl() {
+        return moving == null ? stockButtons.get(pendingBuild) : scene.lookup("#manage-towers");
+    }
+
+    private void restorePlacementFocus(Node control) {
+        if (control == null || control.isDisabled()) {
+            focus("manage-towers");
+        } else {
+            control.requestFocus();
         }
     }
 
@@ -547,22 +719,25 @@ final class AmbaboView {
         reminderShown = false;
         board.setTargets(null, List.of());
         board.setFocusTraversable(false);
-        detachMap();
         Button pause = button("Jeda", "pause-wave", "hud-button", () -> {
             if (!game.isFinished()) {
                 paused = !paused;
                 ((Button) scene.lookup("#pause-wave")).setText(paused ? "Lanjutkan" : "Jeda");
             }
         });
-        HBox bar = line(label("Wave " + game.wave(), "hud-label"), hp, spring(), pause);
+        Button tasks = button("Tugas", "battle-tasks", "hud-button", this::showTasks);
+        tasks.disableProperty().bind(panelLayer.visibleProperty());
+        pause.disableProperty().bind(panelLayer.visibleProperty());
+        HBox bar = line(label("Wave " + game.wave(), "hud-label"), hp, spring(), tasks, pause);
         bar.getStyleClass().add("battle-hud");
-        show(Screen.BATTLE, new BorderPane(map, bar, null, null, null));
+        show(Screen.BATTLE, bar, territory);
         updateHp();
         render();
+        pause.requestFocus();
     }
 
     void tick(double elapsed) {
-        if (screen != Screen.BATTLE || paused || shade.isVisible() || !game.waveActive()) {
+        if (screen != Screen.BATTLE || paused || panel != null || shade.isVisible() || !game.waveActive()) {
             return;
         }
         game.update(elapsed);
@@ -598,11 +773,13 @@ final class AmbaboView {
             try {
                 boolean correct = quiz.answer(Integer.parseInt(answer.getText().strip()));
                 feedback.setText(correct ? "Benar." : "Jawaban yang benar " + question.answer() + ".");
+                feedback.pseudoClassStateChanged(SUCCESS, correct);
                 answer.setDisable(true);
                 submit.setText(quiz.finished() ? "Lihat hasil" : "Soal berikutnya");
                 submit.requestFocus();
             } catch (NumberFormatException invalid) {
                 feedback.setText("Masukkan angka bulat.");
+                answer.requestFocus();
             }
         });
         answer.setOnAction(event -> submit.fire());
@@ -622,8 +799,10 @@ final class AmbaboView {
             }
         });
         resume.setDefaultButton(true);
+        Label outcome = label(quiz.passed() ? "Musuh berhasil dihalau." : "Base kehilangan 2 HP.", "secondary");
+        outcome.pseudoClassStateChanged(SUCCESS, quiz.passed());
         card.getChildren().addAll(label(quiz.correct() + " dari 5 jawaban benar", "equation"),
-            label(quiz.passed() ? "Musuh berhasil dihalau." : "Base kehilangan 2 HP.", "secondary"), actions(resume));
+            outcome, actions(resume));
         resume.requestFocus();
     }
 
@@ -632,6 +811,7 @@ final class AmbaboView {
         state.finishBattle(game);
         save();
         VBox card = dialog(won ? "Pertahanan berhasil" : "Base jatuh");
+        card.getStyleClass().add(won ? "victory-dialog" : "defeat-dialog");
         Label summary = label("Wave " + game.wave() + ". " + game.defeated() + " musuh dikalahkan. "
             + game.baseHealth() + " HP tersisa", "secondary");
         Button next = button(won ? "Ke persiapan" : "Siapkan ulang", "battle-result-next", "primary", () -> {
@@ -645,45 +825,90 @@ final class AmbaboView {
     }
 
     private void showGuide() {
-        VBox card = dialog("Panduan");
-        Button close = cancel("Tutup");
-        card.getChildren().addAll(
+        VBox instructions = new VBox(10,
             label("Centang tugas yang sudah selesai untuk mendapat satu stok sesuai kategorinya.", "secondary"),
             label("Ranjau dipasang di jalan. Menara area menyerang beberapa musuh. Menara tunggal mengikuti satu target.", "secondary"),
             label("Pilih slot kosong untuk membangun atau memindah menara. Upgrade memakai stok kategori menara.", "secondary"),
-            label("Musuh pertama yang mencapai base memicu lima soal. Jawab tiga dengan benar untuk menghalaunya.", "secondary"),
-            actions(close));
+            label("Musuh pertama yang mencapai base memicu lima soal. Jawab tiga dengan benar untuk menghalaunya.", "secondary"));
+        if (screen == Screen.PREPARATION) {
+            showPanel(Panel.GUIDE, "Panduan", panelScroll(instructions), null);
+            return;
+        }
+        VBox card = dialog("Panduan");
+        Button close = cancel("Tutup");
+        card.getChildren().addAll(instructions, actions(close));
         close.requestFocus();
     }
 
-    private void show(Screen next, Node body) {
+    private void showPanel(Panel next, String title, Node content, Node initialFocus, Node... actions) {
+        boolean battle = screen == Screen.BATTLE;
+        if (panel == null) {
+            selectBuild(null);
+        }
+        panel = next;
+        map.setDisable(true);
+        board.setFocusTraversable(false);
+        String closeText = battle ? (paused ? "Kembali ke wave" : "Lanjutkan wave") : "Tutup";
+        Button close = button(closeText, "close-panel", battle ? "primary" : "quiet", () -> closePanel(true));
+        HBox heading = line(label(title, "screen-title"), spring());
+        heading.getChildren().addAll(actions);
+        heading.getChildren().add(close);
+        VBox card = new VBox(12, heading, content);
+        card.setId("territory-panel");
+        card.getStyleClass().add("territory-panel");
+        card.setMaxWidth(660);
+        card.setPrefHeight(next == Panel.TASKS || next == Panel.HISTORY ? 364 : 276);
+        card.setMaxHeight(Region.USE_PREF_SIZE);
+        VBox.setVgrow(content, Priority.ALWAYS);
+        panelLayer.getChildren().setAll(card);
+        panelLayer.setVisible(true);
+        updateNavigation();
+        (initialFocus == null ? close : initialFocus).requestFocus();
+    }
+
+    private void closePanel(boolean restoreFocus) {
+        if (panel == null) {
+            return;
+        }
+        String openerId = screen == Screen.BATTLE ? "battle-tasks" : panel.openerId;
+        panel = null;
+        panelLayer.setVisible(false);
+        panelLayer.getChildren().clear();
+        map.setDisable(false);
+        updateNavigation();
+        if (restoreFocus) {
+            focus(openerId);
+        }
+    }
+
+    private void show(Screen next, Node top, Node body, Node... bottom) {
         screen = next;
+        layout.setTop(top);
         layout.setCenter(body);
-        if (next == Screen.MENU || next == Screen.BATTLE) {
-            layout.setTop(null);
-        } else {
-            HBox header = line(label("Ambabo", "brand"), spring(),
-                nav("Tugas", "nav-tasks", Screen.TASKS, this::showTasks),
-                nav("Persiapan", "nav-prep", Screen.PREPARATION, this::showPreparation),
-                nav("Riwayat", "nav-history", Screen.HISTORY, this::showHistory),
-                button("Beranda", "nav-menu", "nav-button", this::showMenu));
-            header.getStyleClass().add("header");
-            layout.setTop(header);
+        footer.getChildren().setAll(saveNotice);
+        footer.getChildren().addAll(bottom);
+    }
+
+    private void updateNavigation() {
+        if (screen != Screen.PREPARATION) {
+            return;
+        }
+        PseudoClass current = PseudoClass.getPseudoClass("current");
+        scene.lookup("#nav-prep").pseudoClassStateChanged(current, panel == null);
+        for (Panel page : Panel.values()) {
+            scene.lookup("#" + page.openerId).pseudoClassStateChanged(current, panel == page);
         }
     }
 
-    private Button nav(String text, String id, Screen page, Runnable action) {
-        Button button = button(text, id, "nav-button", action);
-        button.pseudoClassStateChanged(PseudoClass.getPseudoClass("current"), screen == page);
-        return button;
+    private void focus(String id) {
+        Node target = scene.lookup("#" + id);
+        if (target != null) {
+            target.requestFocus();
+        }
     }
 
-    private void detachMap() {
-        if (map.getParent() instanceof HBox old) {
-            old.getChildren().remove(map);
-        } else if (map.getParent() instanceof BorderPane old) {
-            old.setCenter(null);
-        }
+    private static Button nav(String text, String id, Runnable action) {
+        return button(text, id, "nav-button", action);
     }
 
     private void updateHp() { hp.setText("Base " + game.baseHealth() + " / " + Game.NYAWA_BASE_MAKS + " HP"); }
@@ -780,8 +1005,11 @@ final class AmbaboView {
         return new VBox(4, label, input);
     }
 
-    private static ScrollPane scroll(Node content) {
+    private static ScrollPane panelScroll(Node content) {
         ScrollPane pane = new ScrollPane(content);
+        pane.setId("panel-scroll");
+        pane.getStyleClass().add("panel-scroll");
+        pane.setMinHeight(0);
         pane.setFitToWidth(true);
         pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         return pane;

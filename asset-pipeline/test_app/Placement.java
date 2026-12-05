@@ -11,7 +11,7 @@ final class Placement {
 
     Placement(Road peta) {
         for (int jalur = Road.KIRI; jalur <= Road.KANAN; jalur++) {
-            int kolom = jalur == Road.KIRI ? 1 : 5;
+            int kolom = Road.approachColumn(jalur);
             int geserKolom = jalur == Road.KIRI ? -1 : 1;
             int barisMasuk = peta.entryRow(jalur);
             addSlot(peta, kolom, barisMasuk + 1, geserKolom, 1);

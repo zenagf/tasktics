@@ -1,4 +1,6 @@
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Random;
 
 import javafx.animation.KeyFrame;
@@ -57,13 +59,15 @@ public class AssetTest extends Application {
             kumpulanAset = new Sprites(folder.getParentFile(), new File(folder, "data/sprites.txt"));
             if (!uji && !arguments.containsKey("inspect")) {
                 String saveFile = arguments.get("save-file");
-                SaveManager saves = saveFile == null
-                    ? SaveManager.personal()
-                    : new SaveManager(java.nio.file.Path.of(saveFile));
+                SaveManager saves;
                 if (verifyGame) {
-                    saves = new SaveManager(java.nio.file.Files.createTempDirectory("ambabo-ui-check-").resolve("save.properties"));
+                    saves = new SaveManager(Files.createTempDirectory("tasktics-ui-check-").resolve("save.properties"));
+                } else {
+                    saves = saveFile == null
+                        ? SaveManager.personal(Path.of(System.getProperty("user.home")))
+                        : new SaveManager(Path.of(saveFile));
                 }
-                new AmbaboView(kumpulanAset, saves, verifyGame ? new Random(1000) : new Random())
+                new TaskticsView(kumpulanAset, saves, verifyGame ? new Random(1000) : new Random())
                     .show(jendela, folder, verifyGame);
                 return;
             }
@@ -74,7 +78,7 @@ public class AssetTest extends Application {
 
             Scene layar = new Scene(buildView(), 1132, 707);
             layar.getStylesheets().add(new File(folder, "test_app.css").toURI().toString());
-            jendela.setTitle("Ambabo Asset Test");
+            jendela.setTitle("Tasktics Asset Test");
             jendela.setMinWidth(890);
             jendela.setMinHeight(690);
             jendela.setScene(layar);
@@ -93,7 +97,7 @@ public class AssetTest extends Application {
             if (uji || verifyGame) {
                 System.exit(1);
             }
-            jendela.setScene(new Scene(new Label("Could not load Ambabo assets. " + galat.getMessage()), 740, 120));
+            jendela.setScene(new Scene(new Label("Could not load Tasktics assets. " + galat.getMessage()), 740, 120));
             jendela.show();
         }
     }
@@ -125,7 +129,7 @@ public class AssetTest extends Application {
     }
 
     private BorderPane buildView() {
-        Label judul = new Label("Ambabo Asset Test");
+        Label judul = new Label("Tasktics Asset Test");
         judul.getStyleClass().add("title");
         teksWave.setId("wave-status");
         teksWave.getStyleClass().add("secondary");

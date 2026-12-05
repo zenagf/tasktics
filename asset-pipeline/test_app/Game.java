@@ -260,9 +260,10 @@ final class Game {
         }
         Placement.Slot slot = penempatan.findSlot(site.col(), site.row());
         int baseDamage = campaignWave > 0 ? 3 : 2;
+        double personalShotInterval = campaignWave > 0 ? 0.88 : 0.56;
         Tower tower = defense == Defense.ASSIGNMENT
             ? new Tower(defense.sprite, "weapon_ammo_cannonball", site.x(), site.y(), 2.12, 0.95, baseDamage + level - 1, 0.28, true)
-            : new Tower(defense.sprite, "weapon_ammo_arrow", site.x(), site.y(), 2.05, 0.56, baseDamage + level - 1, 0.08);
+            : new Tower(defense.sprite, "weapon_ammo_arrow", site.x(), site.y(), 2.05, personalShotInterval, baseDamage + level - 1, 0.08);
         tower.lockTarget = defense == Defense.PRIBADI;
         return occupy(slot, tower);
     }
