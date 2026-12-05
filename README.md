@@ -6,16 +6,30 @@ Tasktics adalah game JavaFX semi-idle. Centang tugas yang sudah selesai untuk me
 
 Gunakan PowerShell dan JDK 25. Launcher mengunduh modul JavaFX pada pemakaian pertama.
 
-    ./asset-pipeline/test_app/Run-TestApp.ps1
-    ./asset-pipeline/test_app/Run-TestApp.ps1 -VerifyGame
+    ./Run-Tasktics.ps1
+    ./Run-Tasktics.ps1 -VerifyGame
 
 Pilih **Wilayah baru** untuk mulai. **Lanjutkan** memuat simpanan sebelumnya. Launcher juga menerima opsi **-Inspect** untuk asset inspector dan **-Verify** untuk pemeriksaan combat serta aset lama.
+
+## Struktur kode
+
+Semua kelas ada di package `tasktics`.
+
+| Folder | Isi |
+| --- | --- |
+| `src/main/java/tasktics` | Kode game. `TaskticsApp` titik masuk, `TaskticsView` dan `Board` tampilan, `Game` dan `WaveManager` battle, `Task` dan `TaskManager` to-do list, `SaveManager` simpanan. |
+| `src/main/resources` | CSS dan tabel sprite. |
+| `src/check/java/tasktics` | Pemeriksaan otomatis yang dijalankan `-Verify` dan `-VerifyGame`. Ikut dikemas agar exe bisa diuji. |
+| `asset-pipeline/output` | Sprite hasil pipeline. |
+| `packaging` | Skrip installer dan launcher portable. |
+
+Hasil compile dan cache JavaFX masuk ke `build/`.
 
 ## Build rilis Windows
 
 Butuh JDK 25 dan [Inno Setup 6](https://jrsoftware.org/isinfo.php). Compiler C# bawaan Windows dipakai untuk versi portable.
 
-    ./asset-pipeline/test_app/Build-Windows.ps1
+    ./Build-Windows.ps1
 
 Hasilnya ada di `dist/`:
 

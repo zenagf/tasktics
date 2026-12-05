@@ -1,10 +1,5 @@
 /dist/
+/build/
 **/__pycache__/
 *.py[cod]
 /asset-pipeline/*
-!/asset-pipeline/test_app/
-/asset-pipeline/test_app/*
-!/asset-pipeline/test_app/*.java
-!/asset-pipeline/test_app/*.css
-!/asset-pipeline/test_app/*.ps1
-!/asset-pipeline/test_app/packaging/

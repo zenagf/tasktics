@@ -1,3 +1,5 @@
+package tasktics;
+
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;

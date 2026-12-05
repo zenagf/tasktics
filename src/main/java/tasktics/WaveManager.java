@@ -1,3 +1,5 @@
+package tasktics;
+
 final class WaveManager {
     private static final int START_COUNT = 10;
     private static final int MAX_COUNT = 24;

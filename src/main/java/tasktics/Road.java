@@ -1,3 +1,5 @@
+package tasktics;
+
 import java.util.Random;
 
 final class Road {

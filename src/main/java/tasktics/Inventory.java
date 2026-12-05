@@ -1,3 +1,5 @@
+package tasktics;
+
 final class Inventory {
     static final int BUILD_COST = 1;
     static final int MAX_LEVEL = 3;

@@ -1,3 +1,5 @@
+package tasktics;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
@@ -81,7 +83,7 @@ final class TaskticsView {
         board = new Board(sprites);
     }
 
-    void show(Stage stage, File folder, boolean verify) {
+    void show(Stage stage, File resources, boolean verify) {
         window = stage;
         root.getStyleClass().add("tasktics");
         shade.getStyleClass().add("shade");
@@ -114,7 +116,7 @@ final class TaskticsView {
             saveNotice.setText("Simpanan tidak terbaca. File lama akan disalin sebelum wilayah baru dibuat.");
         }
         scene = new Scene(root, 1120, 700);
-        scene.getStylesheets().add(new File(folder, "tasktics.css").toURI().toString());
+        scene.getStylesheets().add(new File(resources, "tasktics.css").toURI().toString());
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ESCAPE && panel != null && !shade.isVisible()) {
                 closePanel(true);

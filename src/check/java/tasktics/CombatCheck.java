@@ -1,3 +1,5 @@
+package tasktics;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -19,9 +21,9 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.stage.Stage;
 
-// The -Verify launcher runs these checks. The game normally starts directly from AssetTest.
+// The -Verify launcher runs these checks. The game normally starts directly from TaskticsApp.
 final class CombatCheck {
-    static void run(AssetTest aplikasi, Stage jendela, File folder) {
+    static void run(TaskticsApp aplikasi, Stage jendela, File previews) {
         try {
             checkMaps(aplikasi);
             checkPlacement(aplikasi);
@@ -37,8 +39,8 @@ final class CombatCheck {
             require("Idle".equals(pilihanAksi.getValue()), "Manual idle selection");
             ikutiJalur.fire();
             require(pilihanAksi.isDisabled(), "Follow road uses the combat animation");
-            checkPlacementControls(aplikasi, layar, folder);
-            captureWaves(aplikasi, layar, folder);
+            checkPlacementControls(aplikasi, layar, previews);
+            captureWaves(aplikasi, layar, previews);
 
             Button tombolPutar = (Button) layar.lookup(".play-button");
             require("Ulangi".equals(tombolPutar.getText()), "Completed waves offer replay");
@@ -65,7 +67,7 @@ final class CombatCheck {
                 permainanBaru.update(16);
             }
             aplikasi.refresh();
-            capture(layar, new File(folder, "preview_procedural_b.png"));
+            capture(layar, new File(previews, "preview_procedural_b.png"));
             System.out.println("Verified seeded decorations, safe build slots, mouse placement, combat, waves and map resets.");
             Platform.exit();
         } catch (Exception | AssertionError galat) {
@@ -74,7 +76,7 @@ final class CombatCheck {
         }
     }
 
-    private static void checkBattle(AssetTest aplikasi) {
+    private static void checkBattle(TaskticsApp aplikasi) {
         Game permainan = aplikasi.newGame(new Road(1000));
         permainan.update(16);
         require(permainan.projectiles().isEmpty() && permainan.towers().isEmpty(), "No shots before the player builds");
@@ -96,7 +98,7 @@ final class CombatCheck {
         require(sasaran.health() == sasaran.nyawaMaks - 2, "Impact applies the cannonball damage");
     }
 
-    private static void checkWaves(AssetTest aplikasi) {
+    private static void checkWaves(TaskticsApp aplikasi) {
         Game permainan = aplikasi.newGame(new Road(1002));
         placeDefense(permainan);
         int[] frameTerakhir = new int[2];
@@ -154,7 +156,7 @@ final class CombatCheck {
             && Math.abs(titik.baris - Road.BARIS_BASE) < 1e-9;
     }
 
-    private static void checkMaps(AssetTest aplikasi) {
+    private static void checkMaps(TaskticsApp aplikasi) {
         boolean[][][] bentukPeta = new boolean[3][2][2];
         int jumlahBentuk = 0;
         for (int seed = 1000; seed < 1100; seed++) {
@@ -200,7 +202,7 @@ final class CombatCheck {
             "Place arrow tower at the right slot");
     }
 
-    private static void checkPlacement(AssetTest aplikasi) {
+    private static void checkPlacement(TaskticsApp aplikasi) {
         for (int seed = 1000; seed < 1100; seed++) {
             Game permainan = aplikasi.newGame(new Road(seed));
             Road peta = permainan.road();
@@ -254,12 +256,12 @@ final class CombatCheck {
         }
     }
 
-    private static void checkPlacementControls(AssetTest aplikasi, Scene layar, File folder) throws IOException {
+    private static void checkPlacementControls(TaskticsApp aplikasi, Scene layar, File previews) throws IOException {
         Game permainan = aplikasi.game();
         Board papan = (Board) layar.lookup("#game-board");
         Label teksSlot = (Label) layar.lookup("#placement-status");
         require(((Button) layar.lookup(".play-button")).getText().equals("Play"), "Player can build before waves start");
-        capture(layar, new File(folder, "preview_slots.png"));
+        capture(layar, new File(previews, "preview_slots.png"));
         Placement.Slot kiri = permainan.placement().findSlot(Road.approachColumn(Road.KIRI), permainan.road().entryRow(Road.KIRI) + 1);
         Placement.Slot kanan = permainan.placement().findSlot(Road.approachColumn(Road.KANAN), permainan.road().entryRow(Road.KANAN) - 1);
         click(papan, papan.slotCenter(kiri));
@@ -277,7 +279,7 @@ final class CombatCheck {
         click(papan, papan.slotCenter(kanan));
         require(kanan.isOccupied() && permainan.towers().size() == 2
             && permainan.towers().get(1).jenisPeluru.equals("weapon_ammo_arrow"), "Click installs the selected arrow tower");
-        capture(layar, new File(folder, "preview_placement.png"));
+        capture(layar, new File(previews, "preview_placement.png"));
     }
 
     private static void click(Board papan, Point2D titik) {
@@ -321,7 +323,7 @@ final class CombatCheck {
         require(permainan.wave() == wave, "Expected wave was reached");
     }
 
-    private static void captureWaves(AssetTest aplikasi, Scene layar, File folder) throws IOException {
+    private static void captureWaves(TaskticsApp aplikasi, Scene layar, File previews) throws IOException {
         Game permainan = aplikasi.game();
         Label teksWave = (Label) layar.lookup("#wave-status");
         String[] namaJalur = {"Kiri", "Kanan", "Kiri + kanan"};
@@ -333,7 +335,7 @@ final class CombatCheck {
             aplikasi.refresh();
             require(teksWave.getText().contains("Jalur aktif " + namaJalur[wave - 1] + "   /"), "JavaFX shows the active route");
             String nama = wave == 1 ? "preview.png" : "preview_wave_" + wave + ".png";
-            capture(layar, new File(folder, nama));
+            capture(layar, new File(previews, nama));
             for (int langkah = 0; langkah < 900 && permainan.wave() == wave && !permainan.isFinished(); langkah++) {
                 permainan.update(16);
             }

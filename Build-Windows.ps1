@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
+    [string]$OutputDirectory = 'dist',
     [string]$AppVersion = '0.1.1',
     [string]$Channel = 'alpha'
 )
@@ -28,7 +28,7 @@ function Find-Tool([string]$Name, [string[]]$Candidates) {
     throw "Required tool not found: $Name"
 }
 
-$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$projectRoot = $PSScriptRoot
 $jdkBin = Split-Path (Get-Command javac -CommandType Application).Source -Parent
 $jarTool = Join-Path $jdkBin 'jar.exe'
 $jpackageTool = Join-Path $jdkBin 'jpackage.exe'
@@ -39,8 +39,8 @@ $iscc = Find-Tool 'ISCC.exe' @(
 $csc = Find-Tool 'csc.exe' @((Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'))
 $powershell = (Get-Command powershell.exe -ErrorAction Stop).Source
 $packaging = Join-Path $PSScriptRoot 'packaging'
-$javafxModuleDirectory = Join-Path $PSScriptRoot 'runtime\javafx'
-$classDirectory = Join-Path $PSScriptRoot 'runtime\classes'
+$javafxModuleDirectory = Join-Path $PSScriptRoot 'build\javafx'
+$classDirectory = Join-Path $PSScriptRoot 'build\classes'
 
 foreach ($tool in @($jarTool, $jpackageTool)) {
     if (-not (Test-Path -LiteralPath $tool)) {
@@ -60,27 +60,25 @@ $workRoot = Join-Path ([IO.Path]::GetTempPath()) ('tasktics-build-' + [guid]::Ne
 New-Item -ItemType Directory -Path $workRoot | Out-Null
 
 try {
-    # Compiles the game into runtime\classes and runs the full UI check before anything is packaged.
-    & $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Run-TestApp.ps1') -VerifyGame
+    # Compiles the game into build\classes and runs the full UI check before anything is packaged.
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Run-Tasktics.ps1') -VerifyGame
     if ($LASTEXITCODE -ne 0) {
         throw "Game verification failed with exit code $LASTEXITCODE."
     }
 
     $stagingDirectory = Join-Path $workRoot 'input'
     New-Item -ItemType Directory -Path $stagingDirectory | Out-Null
-    & $jarTool --create --file (Join-Path $stagingDirectory 'Tasktics.jar') --main-class PackagedTasktics -C $classDirectory .
+    & $jarTool --create --file (Join-Path $stagingDirectory 'Tasktics.jar') --main-class tasktics.PackagedTasktics -C $classDirectory .
     if ($LASTEXITCODE -ne 0) {
         throw "JAR packaging failed with exit code $LASTEXITCODE."
     }
 
-    $assetDirectory = Join-Path $stagingDirectory 'asset-pipeline'
-    $gameDirectory = Join-Path $assetDirectory 'test_app'
-    New-Item -ItemType Directory -Force -Path $gameDirectory | Out-Null
+    # PackagedTasktics reads resources\ and assets\ next to Tasktics.jar.
+    $assetDirectory = Join-Path $stagingDirectory 'assets'
+    New-Item -ItemType Directory -Force -Path $assetDirectory | Out-Null
     Copy-Item -LiteralPath (Join-Path $projectRoot 'asset-pipeline\output') -Destination (Join-Path $assetDirectory 'output') -Recurse
     Copy-Item -LiteralPath (Join-Path $projectRoot 'asset-pipeline\licenses') -Destination (Join-Path $assetDirectory 'licenses') -Recurse
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'data') -Destination (Join-Path $gameDirectory 'data') -Recurse
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'tasktics.css') -Destination $gameDirectory
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'test_app.css') -Destination $gameDirectory
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'src\main\resources') -Destination (Join-Path $stagingDirectory 'resources') -Recurse
 
     $imageRoot = Join-Path $workRoot 'image'
     & $jpackageTool `
@@ -90,7 +88,7 @@ try {
         --vendor 'Tasktics' `
         --input $stagingDirectory `
         --main-jar 'Tasktics.jar' `
-        --main-class 'PackagedTasktics' `
+        --main-class 'tasktics.PackagedTasktics' `
         --module-path $javafxModuleDirectory `
         --add-modules 'javafx.controls' `
         --java-options '--enable-native-access=javafx.graphics' `

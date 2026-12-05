@@ -1,3 +1,5 @@
+package tasktics;
+
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +28,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-public class AssetTest extends Application {
+public class TaskticsApp extends Application {
     private static final int JEDA_DETAK_MS = 16;
     private final ComboBox<String> pilihanMusuh = new ComboBox<>();
     private final ComboBox<String> pilihanAksi = new ComboBox<>();
@@ -55,8 +57,8 @@ public class AssetTest extends Application {
         boolean uji = arguments.containsKey("verify");
         boolean verifyGame = arguments.containsKey("verify-game");
         try {
-            File folder = new File(arguments.get("app"));
-            kumpulanAset = new Sprites(folder.getParentFile(), new File(folder, "data/sprites.txt"));
+            File resources = new File(arguments.get("resources"));
+            kumpulanAset = new Sprites(new File(arguments.get("assets")), new File(resources, "data/sprites.txt"));
             if (!uji && !arguments.containsKey("inspect")) {
                 String saveFile = arguments.get("save-file");
                 SaveManager saves;
@@ -68,7 +70,7 @@ public class AssetTest extends Application {
                         : new SaveManager(Path.of(saveFile));
                 }
                 new TaskticsView(kumpulanAset, saves, verifyGame ? new Random(1000) : new Random())
-                    .show(jendela, folder, verifyGame);
+                    .show(jendela, resources, verifyGame);
                 return;
             }
             int seed = uji ? 1000 : 1000 + new Random().nextInt(9000);
@@ -77,8 +79,8 @@ public class AssetTest extends Application {
             papan.setMap(permainan);
 
             Scene layar = new Scene(buildView(), 1132, 707);
-            layar.getStylesheets().add(new File(folder, "test_app.css").toURI().toString());
-            jendela.setTitle("Tasktics Asset Test");
+            layar.getStylesheets().add(new File(resources, "inspector.css").toURI().toString());
+            jendela.setTitle("Tasktics Asset Inspector");
             jendela.setMinWidth(890);
             jendela.setMinHeight(690);
             jendela.setScene(layar);
@@ -86,7 +88,7 @@ public class AssetTest extends Application {
             render();
 
             if (uji) {
-                Platform.runLater(() -> CombatCheck.run(this, jendela, folder));
+                Platform.runLater(() -> CombatCheck.run(this, jendela, previewFolder(arguments.get("previews"))));
             } else {
                 pewaktu = new Timeline(new KeyFrame(Duration.millis(JEDA_DETAK_MS), kejadian -> tick()));
                 pewaktu.setCycleCount(Timeline.INDEFINITE);
@@ -100,6 +102,14 @@ public class AssetTest extends Application {
             jendela.setScene(new Scene(new Label("Could not load Tasktics assets. " + galat.getMessage()), 740, 120));
             jendela.show();
         }
+    }
+
+    private static File previewFolder(String path) {
+        File folder = path == null
+            ? new File(System.getProperty("java.io.tmpdir"), "tasktics-previews")
+            : new File(path);
+        folder.mkdirs();
+        return folder;
     }
 
     Game newGame(Road peta) {
@@ -129,7 +139,7 @@ public class AssetTest extends Application {
     }
 
     private BorderPane buildView() {
-        Label judul = new Label("Tasktics Asset Test");
+        Label judul = new Label("Tasktics Asset Inspector");
         judul.getStyleClass().add("title");
         teksWave.setId("wave-status");
         teksWave.getStyleClass().add("secondary");
