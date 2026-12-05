@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$OutputDirectory = 'dist',
-    [string]$AppVersion = '0.1.1',
+    [string]$AppVersion = '0.1.2',
     [string]$Channel = 'alpha'
 )
 

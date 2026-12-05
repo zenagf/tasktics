@@ -1,6 +1,6 @@
 ; Per-user installer for the Tasktics app image. Build-Windows.ps1 passes the defines below.
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.1.2"
 #endif
 #ifndef Channel
   #define Channel "alpha"
