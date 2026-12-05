@@ -1,4 +1,4 @@
-# Ambabo asset export report
+# Tasktics asset export report
 
 Windows 11, Blender 5.2.3 LTS, Eevee, and Python 3.14.8. The game scale is 128 pixels per world unit, with an orthographic camera 60° above the ground. Kenney supplies the one-unit terrain grid. All Quaternius models use a shared 0.32 source-unit conversion.
 

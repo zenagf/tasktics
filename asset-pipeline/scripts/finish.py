@@ -225,7 +225,7 @@ def main():
         rows = [(name, desc, file) for category in sorted(by_category) for name, desc, file in by_category[category]]
         rows += [(enemy, facing, file) for (enemy, facing), file in poses.items()]
         if rows:
-            catalog.append(catalog_page(rows, 'Ambabo pilot renders', 'Original colors and shared pixel scale',
+            catalog.append(catalog_page(rows, 'Tasktics pilot renders', 'Original colors and shared pixel scale',
                                         PREVIEWS / 'pilot_overview.png', columns=4, natural_scale=True))
     else:
         for enemy, facing in sorted(poses):
@@ -237,7 +237,7 @@ def main():
             for i in range(pages):
                 page = f'  /  {i + 1} of {pages}' if pages > 1 else ''
                 catalog.append(catalog_page(rows[i * PAGE_CAP:(i + 1) * PAGE_CAP], category.title(),
-                                            f'Ambabo asset catalog{page}',
+                                            f'Tasktics asset catalog{page}',
                                             PREVIEWS / 'catalog' / f'{category}_{i + 1:02d}.png'))
     terrain_file = terrain_probe(verified, stage)
     counts = Counter(a['category'] for a in verified if not a['animation_name'])

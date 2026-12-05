@@ -1,4 +1,4 @@
-# Projek Ambabo asset pipeline
+# Tasktics asset pipeline
 
 Run from the project root in PowerShell. The pipeline uses Blender in background mode and Python 3.11+ with Pillow. It locates Blender on PATH and in standard Windows install locations. The runner installs Pillow into the pipeline directory if it is missing.
 
