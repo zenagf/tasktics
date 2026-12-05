@@ -6,8 +6,8 @@ Tasktics adalah game JavaFX semi-idle. Centang tugas yang sudah selesai untuk me
 
 Butuh JDK 25. Klik dua kali `Run-Tasktics.bat`, atau jalankan dari terminal:
 
-    .Run-Tasktics.bat
-    .Run-Tasktics.bat -VerifyGame
+    .\Run-Tasktics.bat
+    .\Run-Tasktics.bat -VerifyGame
 
 Launcher mengunduh modul JavaFX pada pemakaian pertama. File `.bat` memanggil `Run-Tasktics.ps1`, jadi tidak terhalang aturan skrip PowerShell.
 
@@ -31,7 +31,7 @@ Hasil compile dan cache JavaFX masuk ke `build/`.
 
 Butuh JDK 25 dan [Inno Setup 6](https://jrsoftware.org/isinfo.php). Compiler C# bawaan Windows dipakai untuk versi portable.
 
-    .Build-Windows.bat
+    .\Build-Windows.bat
 
 Hasilnya ada di `dist/`:
 
