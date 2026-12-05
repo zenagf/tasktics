@@ -49,4 +49,3 @@ Jika aplikasi ditutup saat battle, **Lanjutkan** kembali ke persiapan wave yang 
 - [GDD](docs/GDD.md)
 - [Matriks fitur dan pengujian](docs/traceability.md)
 - [Pipeline sprite](asset-pipeline/README.md)
-- [Materi PBO](materi-kelas/README.md)
