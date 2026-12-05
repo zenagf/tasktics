@@ -54,6 +54,7 @@ final class TaskticsView {
     private final Label daily = label("", "daily-progress");
     private final ProgressBar progress = new ProgressBar();
     private final Label taskNotice = label("", "secondary");
+    private final Label lateNote = label("", "late-note");
     private final Label placementNote = label("", "secondary");
     private final Label hp = label("", "hud-label");
     private final EnumMap<Game.Defense, ToggleButton> stockButtons = new EnumMap<>(Game.Defense.class);
@@ -98,6 +99,9 @@ final class TaskticsView {
         progress.setAccessibleText("Progres tugas harian");
         taskNotice.visibleProperty().bind(taskNotice.textProperty().isNotEmpty());
         taskNotice.managedProperty().bind(taskNotice.visibleProperty());
+        lateNote.setId("overdue-count");
+        lateNote.visibleProperty().bind(lateNote.textProperty().isNotEmpty());
+        lateNote.managedProperty().bind(lateNote.visibleProperty());
         setupBoard();
         try {
             state = saves.load();
@@ -143,6 +147,7 @@ final class TaskticsView {
                 if ((screen == Screen.PREPARATION || panel == Panel.TASKS)
                     && !shade.isVisible() && now - lastDayCheck > 1_000_000_000L) {
                     lastDayCheck = now;
+                    refreshLate();
                     if (!LocalDate.now(zone).equals(taskDay)) {
                         if (panel == Panel.TASKS) {
                             showTasks();
@@ -290,6 +295,7 @@ final class TaskticsView {
         long completed = state.tasks.completedOn(taskDay, zone);
         daily.setText(completed + " / " + GOAL + " tugas hari ini");
         progress.setProgress(Math.min(1, (double) completed / GOAL));
+        refreshLate();
         stockButtons.forEach((type, item) -> {
             int count = state.inventory.count(type);
             item.setText(defenseName(type) + " (" + count + ")");
@@ -308,7 +314,9 @@ final class TaskticsView {
         done.setAccessibleText("Tandai selesai: " + task.name);
         done.setSelected(task.completedAt != null);
         Label name = label(task.name, "task-name");
-        String info = task.category.label + (task.deadline == null ? "" : ", tenggat " + DUE.format(task.deadline));
+        boolean late = task.completedAt == null && task.deadline != null && task.deadline.isBefore(LocalDateTime.now(zone));
+        String info = task.category.label + (task.deadline == null ? "" : ", tenggat " + DUE.format(task.deadline))
+            + (late ? ", telat" : "");
         VBox summary = new VBox(3, name, label(info, "secondary"));
         if (!task.criteria.isBlank()) {
             summary.getChildren().add(label("Selesai jika " + task.criteria, "secondary"));
@@ -498,7 +506,7 @@ final class TaskticsView {
             focus("start-wave");
             requestWave();
         });
-        VBox dailyStatus = new VBox(4, daily, progress);
+        VBox dailyStatus = new VBox(4, daily, progress, lateNote);
         dailyStatus.setPrefWidth(216);
         HBox header = line(dailyStatus, spring(),
             label("Jalur masuk " + WaveManager.entrances(state.wave()).toLowerCase(INDONESIAN), "hud-label"), start);
@@ -688,13 +696,23 @@ final class TaskticsView {
         }
     }
 
+    private void refreshLate() {
+        int late = state == null ? 0 : Math.min(overdueNames().size(), WaveManager.MAX_OVERDUE);
+        lateNote.setText(late == 0 ? "" : late + " tugas telat ikut menyerang");
+    }
+
+    private List<String> overdueNames() {
+        return state.tasks.overdue(LocalDateTime.now(zone)).stream().map(task -> task.name).toList();
+    }
+
     private void requestWave() {
         if (reminderShown || state.tasks.all().stream().allMatch(task -> task.completedAt != null)) {
             launch();
             return;
         }
         reminderShown = true;
-        VBox card = dialog("Ada tugas yang sudah selesai?");
+        boolean late = !overdueNames().isEmpty();
+        VBox card = dialog(late ? "Tugas telat ikut menyerang" : "Ada tugas yang sudah selesai?");
         Button review = button("Cek tugas", "review-tasks", "", () -> {
             closeDialog();
             showTasks();
@@ -704,7 +722,8 @@ final class TaskticsView {
             closeDialog();
             launch();
         });
-        card.getChildren().addAll(label("Kalau ada, centang dulu untuk menambah stok pertahanan.", "secondary"), actions(review, play));
+        String hint = late ? "Selesaikan dulu, musuhnya hilang dari wave." : "Kalau ada, centang dulu untuk menambah stok pertahanan.";
+        card.getChildren().addAll(label(hint, "secondary"), actions(review, play));
         review.requestFocus();
     }
 
@@ -712,6 +731,7 @@ final class TaskticsView {
         if (dirty && !save()) {
             return;
         }
+        game.setOverdue(overdueNames());
         if (!game.launchWave()) {
             return;
         }
@@ -829,7 +849,8 @@ final class TaskticsView {
             label("Centang tugas yang sudah selesai untuk mendapat satu stok sesuai kategorinya.", "secondary"),
             label("Ranjau dipasang di jalan. Menara area menyerang beberapa musuh. Menara tunggal mengikuti satu target.", "secondary"),
             label("Pilih slot kosong untuk membangun atau memindah menara. Upgrade memakai stok kategori menara.", "secondary"),
-            label("Musuh pertama yang mencapai base memicu lima soal. Jawab tiga dengan benar untuk menghalaunya.", "secondary"));
+            label("Musuh pertama yang mencapai base memicu lima soal. Jawab tiga dengan benar untuk menghalaunya.", "secondary"),
+            label("Tugas lewat tenggat jadi musuh kuat di wave berikutnya.", "secondary"));
         if (screen == Screen.PREPARATION) {
             showPanel(Panel.GUIDE, "Panduan", panelScroll(instructions), null);
             return;

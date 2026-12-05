@@ -69,6 +69,7 @@ final class CampaignCheck {
         checkStarterWaves();
         checkProgression(folder);
         checkDefeat();
+        checkOverdue();
         Files.writeString(path, "broken");
         try {
             save.load();
@@ -77,7 +78,7 @@ final class CampaignCheck {
             require(Files.readString(path).equals("broken") && Files.readString(save.preserve()).equals("broken"),
                 "Corrupt save remains recoverable");
         }
-        System.out.println("Verified persistent tasks and rewards, relocation and upgrades, wave progression, quiz limit, legacy saves and save recovery.");
+        System.out.println("Verified persistent tasks and rewards, overdue enemies, relocation and upgrades, wave progression, quiz limit, legacy saves and save recovery.");
     }
 
     private static void checkSaveLocation(Path home) throws IOException {
@@ -214,6 +215,53 @@ final class CampaignCheck {
         state.finishBattle(poorDefense);
         require(state.wave() == 1 && state.defenses().equals(buildings), "Defeat preserves territory and allows retry");
         require(task.rewardSpent && state.inventory.count(task.category) == 0, "Retry does not restore spent rewards");
+    }
+
+    private static void checkOverdue() {
+        var state = GameState.newTerritory(1000);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 5, 10, 0);
+        Task late = open(state, "Laporan PBO", now.minusHours(2));
+        open(state, "Cuci piring", now.minusDays(1));
+        open(state, "Belum tenggat", now.plusHours(3));
+        open(state, "Tanpa tenggat", null);
+        Task doneLate = open(state, "Sudah dikumpul", now.minusHours(5));
+        state.tasks.setDone(doneLate, true, Instant.now());
+        require(state.tasks.overdue(now).stream().map(task -> task.name).toList().equals(List.of("Cuci piring", "Laporan PBO")),
+            "Only unfinished tasks past their deadline are overdue, oldest first");
+
+        int regular = WaveManager.plan(1).count();
+        var game = new Game(new Road(state.seed()), 400, 400, state.wave());
+        game.setOverdue(state.tasks.overdue(now).stream().map(task -> task.name).toList());
+        game.launchWave();
+        var enemies = game.enemies();
+        require(enemies.length == regular + 2, "Each overdue task joins the wave");
+        require(enemies[regular].tugas.equals("Cuci piring") && enemies[regular + 1].tugas.equals("Laporan PBO"),
+            "Overdue enemies carry their task name");
+        require(enemies[regular].nyawaMaks == 8 + WaveManager.OVERDUE_EXTRA_HP, "Overdue enemies are tougher");
+        require(java.util.Arrays.stream(enemies).limit(regular).allMatch(enemy -> enemy.tugas == null), "Regular enemies stay unnamed");
+        game.setOverdue(List.of());
+        require(game.overdue().size() == 2, "The roster is fixed once a wave starts");
+
+        state.tasks.setDone(late, true, Instant.now());
+        var after = new Game(new Road(state.seed()), 400, 400, state.wave());
+        after.setOverdue(state.tasks.overdue(now).stream().map(task -> task.name).toList());
+        after.launchWave();
+        require(after.enemies().length == regular + 1, "Finishing an overdue task removes its enemy");
+
+        for (int i = 0; i < 5; i++) {
+            open(state, "Tunggakan " + i, now.minusMinutes(10 + i));
+        }
+        var capped = new Game(new Road(state.seed()), 400, 400, state.wave());
+        capped.setOverdue(state.tasks.overdue(now).stream().map(task -> task.name).toList());
+        capped.launchWave();
+        require(capped.enemies().length == regular + WaveManager.MAX_OVERDUE, "Overdue enemies are capped per wave");
+    }
+
+    private static Task open(GameState state, String name, LocalDateTime deadline) {
+        var task = new Task(UUID.randomUUID(), name, Game.Defense.ASSIGNMENT);
+        task.deadline = deadline;
+        state.tasks.add(task);
+        return task;
     }
 
     private static int finish(Game game, boolean pass) {

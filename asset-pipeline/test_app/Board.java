@@ -198,7 +198,11 @@ final class Board extends Canvas {
             }
             objek.gambar.draw(konteksGambar, x, y, objek.nomorFrame);
             if (objek.musuh != null && objek.musuh.isAlive()) {
-                drawHealth(konteksGambar, x, y + objek.gambar.topFromAnchor() - 11, objek.musuh);
+                double atas = y + objek.gambar.topFromAnchor() - 11;
+                drawHealth(konteksGambar, x, atas, objek.musuh);
+                if (objek.musuh.tugas != null) {
+                    drawTaskTag(konteksGambar, objek.musuh.tugas, x, atas - 24);
+                }
             }
             konteksGambar.setGlobalAlpha(1);
         }
@@ -345,10 +349,26 @@ final class Board extends Canvas {
         kumpulanAset.get(peluru.tower.jenisPeluru).drawFlying(konteksGambar, x, y, sudut);
     }
 
+    private void drawTaskTag(GraphicsContext konteksGambar, String tugas, double x, double y) {
+        String teks = tugas.length() > 18 ? tugas.substring(0, 17).strip() + "…" : tugas;
+        konteksGambar.save();
+        Font font = Font.font("Segoe UI", FontWeight.BOLD, 13);
+        konteksGambar.setFont(font);
+        var ukuran = new javafx.scene.text.Text(teks);
+        ukuran.setFont(font);
+        double lebar = ukuran.getLayoutBounds().getWidth() + 16;
+        konteksGambar.setFill(Color.web("#B3462F"));
+        konteksGambar.fillRoundRect(x - lebar / 2, y, lebar, 20, 6, 6);
+        konteksGambar.setFill(Color.web("#FFF9F3"));
+        konteksGambar.setTextAlign(TextAlignment.CENTER);
+        konteksGambar.fillText(teks, x, y + 14.5);
+        konteksGambar.restore();
+    }
+
     private void drawHealth(GraphicsContext konteksGambar, double x, double y, Game.Enemy musuh) {
         konteksGambar.setFill(Color.web("#263229"));
         konteksGambar.fillRect(x - 23, y, 46, 7);
-        konteksGambar.setFill(Color.web("#e9a466"));
+        konteksGambar.setFill(Color.web(musuh.tugas != null ? "#D9583F" : "#e9a466"));
         konteksGambar.fillRect(x - 22, y + 1, 44.0 * musuh.health() / musuh.nyawaMaks, 5);
     }
 

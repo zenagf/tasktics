@@ -1,7 +1,9 @@
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 final class TaskManager {
@@ -23,5 +25,12 @@ final class TaskManager {
         return tasks.stream()
             .filter(task -> task.completedAt != null && task.completionDate(zone).equals(day))
             .count();
+    }
+
+    List<Task> overdue(LocalDateTime now) {
+        return tasks.stream()
+            .filter(task -> task.completedAt == null && task.deadline != null && task.deadline.isBefore(now))
+            .sorted(Comparator.comparing(task -> task.deadline))
+            .toList();
     }
 }

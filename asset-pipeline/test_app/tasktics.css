@@ -48,6 +48,7 @@
 }
 .tasktics .battle-hud { -fx-min-height: 54px; }
 .tasktics .daily-progress { -fx-font-size: 13px; }
+.tasktics .late-note { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -tasktics-action; }
 .tasktics .stock-bar {
     -fx-padding: 10 24 8 24;
     -fx-border-color: -tasktics-edge transparent transparent transparent;

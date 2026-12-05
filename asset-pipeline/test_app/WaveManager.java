@@ -4,6 +4,8 @@ final class WaveManager {
     private static final double START_INTERVAL = 6.2;
     private static final double MIN_INTERVAL = 3.4;
     private static final int MAX_EXTRA_HP = 18;
+    static final int MAX_OVERDUE = 3;
+    static final int OVERDUE_EXTRA_HP = 6;
 
     record Plan(int count, double intervalSeconds, int bonusHealth) {}
 

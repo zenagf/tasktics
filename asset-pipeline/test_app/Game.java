@@ -42,6 +42,7 @@ final class Game {
     private final ArrayList<Site> mines = new ArrayList<>();
     private Enemy breach;
     private boolean waveActive;
+    private List<String> overdue = List.of();
 
     private final Placement penempatan;
     private Enemy[] daftarMusuh;
@@ -142,6 +143,14 @@ final class Game {
         }
     }
 
+    void setOverdue(List<String> names) {
+        if (!waveActive) {
+            overdue = List.copyOf(names.subList(0, Math.min(names.size(), WaveManager.MAX_OVERDUE)));
+        }
+    }
+
+    List<String> overdue() { return overdue; }
+
     boolean launchWave() {
         if (!manualWaves || waveActive || selesai) {
             return false;
@@ -178,14 +187,21 @@ final class Game {
         daftarPeluru.clear();
         if (campaignWave > 0) {
             var plan = WaveManager.plan(nomorWave);
-            daftarMusuh = new Enemy[plan.count()];
-            for (int i = 0; i < daftarMusuh.length; i++) {
+            daftarMusuh = new Enemy[plan.count() + overdue.size()];
+            for (int i = 0; i < plan.count(); i++) {
                 boolean skeleton = WaveManager.skeleton(nomorWave, i);
                 Enemy enemy = skeleton
                     ? new Enemy(peta, "skeleton", "run", 8 + plan.bonusHealth(), 0.85, skeletonDeath)
                     : new Enemy(peta, "slime", "walk", 6 + plan.bonusHealth(), 0.32, slimeDeath);
                 enemy.respawn(WaveManager.route(nomorWave, i), -KECEPATAN_JALAN * plan.intervalSeconds() * i);
                 daftarMusuh[i] = enemy;
+            }
+            for (int i = 0; i < overdue.size(); i++) {
+                int slot = plan.count() + i;
+                Enemy late = new Enemy(peta, "skeleton", "run", 8 + plan.bonusHealth() + WaveManager.OVERDUE_EXTRA_HP,
+                    0.85, skeletonDeath, overdue.get(i));
+                late.respawn(WaveManager.route(nomorWave, slot), -KECEPATAN_JALAN * plan.intervalSeconds() * slot);
+                daftarMusuh[slot] = late;
             }
         } else {
             for (int indeks = 0; indeks < daftarMusuh.length; indeks++) {
@@ -318,6 +334,8 @@ final class Game {
         final String gerakan;
         final int nyawaMaks;
         final double tinggiSasaran;
+        /** Name of the overdue task this enemy stands for, or null for a regular enemy. */
+        final String tugas;
         private final double durasiMati;
         private final Road peta;
         private int nyawa;
@@ -327,6 +345,11 @@ final class Game {
         private double waktuAnimasi;
 
         Enemy(Road peta, String kode, String gerakan, int nyawaMaks, double tinggiSasaran, double durasiMati) {
+            this(peta, kode, gerakan, nyawaMaks, tinggiSasaran, durasiMati, null);
+        }
+
+        Enemy(Road peta, String kode, String gerakan, int nyawaMaks, double tinggiSasaran, double durasiMati, String tugas) {
+            this.tugas = tugas;
             this.peta = peta;
             this.kode = kode;
             this.gerakan = gerakan;
