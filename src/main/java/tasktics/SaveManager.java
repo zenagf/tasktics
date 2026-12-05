@@ -18,28 +18,18 @@ final class SaveManager {
     private static final int ORIGINAL_MAP_COLUMNS = 7;
     private static final int GRANT_HISTORY_DAYS = 7;
     private final Path path;
-    private final Path legacyPath;
 
     SaveManager(Path path) {
-        this(path, null);
-    }
-
-    private SaveManager(Path path, Path legacyPath) {
         this.path = path.toAbsolutePath();
-        this.legacyPath = legacyPath;
     }
 
     static SaveManager personal(Path home) {
-        return new SaveManager(home.resolve(".tasktics/territory.properties"), home.resolve(".ambabo/territory.properties"));
-    }
-
-    private Path readPath() {
-        return legacyPath != null && Files.notExists(path) ? legacyPath : path;
+        return new SaveManager(home.resolve(".tasktics/territory.properties"));
     }
 
     GameState load() throws IOException {
         Properties data = new Properties();
-        try (var reader = Files.newBufferedReader(readPath())) {
+        try (var reader = Files.newBufferedReader(path)) {
             data.load(reader);
             int savedMapColumns = switch (required(data, "version")) {
                 case "1" -> ORIGINAL_MAP_COLUMNS;
@@ -170,9 +160,8 @@ final class SaveManager {
     }
 
     Path preserve() throws IOException {
-        Path source = readPath();
         Files.createDirectories(path.getParent());
-        return Files.copy(source, path.resolveSibling(path.getFileName() + ".backup-" + UUID.randomUUID()));
+        return Files.copy(path, path.resolveSibling(path.getFileName() + ".backup-" + UUID.randomUUID()));
     }
 
     private static String required(Properties data, String key) {

@@ -41,7 +41,7 @@ Versi diatur lewat `-AppVersion`, misalnya `-AppVersion 0.1.2`. Builder menjalan
 
 ## Simpanan
 
-Aplikasi menyimpan progres di `~/.tasktics/territory.properties`. Jika file itu belum ada, **Lanjutkan** memuat progres dari `~/.ambabo/territory.properties`. Perubahan berikutnya disimpan ke folder `.tasktics`.
+Aplikasi menyimpan progres di `~/.tasktics/territory.properties`.
 
 Jika aplikasi ditutup saat battle, **Lanjutkan** kembali ke persiapan wave yang sama. Simpanan yang rusak disalin sebelum wilayah baru dibuat.
 

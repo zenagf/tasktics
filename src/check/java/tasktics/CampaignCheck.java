@@ -87,25 +87,10 @@ final class CampaignCheck {
     }
 
     private static void checkSaveLocation(Path home) throws IOException {
-        Path legacy = home.resolve(".ambabo/territory.properties");
         Path current = home.resolve(".tasktics/territory.properties");
         var save = SaveManager.personal(home);
-        Files.createDirectories(legacy.getParent());
-        Files.writeString(legacy, "broken");
-        Path backup = save.preserve();
-        require(backup.getParent().equals(current.getParent()) && Files.readString(backup).equals("broken"),
-            "Preserve a corrupt legacy save before writing to the new location");
-
-        new SaveManager(legacy).write(GameState.newTerritory(1000));
-        String original = Files.readString(legacy);
-        var resumed = save.load();
-        require(resumed.seed() == 1000 && Files.notExists(current), "Load the legacy save before the first write");
-        save.write(resumed);
-        require(Files.readString(legacy).equals(original) && Files.isRegularFile(current),
-            "Writing to the new location keeps the legacy save intact");
-
         save.write(GameState.newTerritory(1001));
-        require(save.load().seed() == 1001, "Prefer the new save when both locations exist");
+        require(Files.isRegularFile(current) && save.load().seed() == 1001, "Personal saves live in ~/.tasktics");
     }
 
     private static void checkTargeting(Game.Defense type, int simultaneous) {
