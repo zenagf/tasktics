@@ -42,6 +42,7 @@ final class TaskticsView {
     private final SaveManager saves;
     private final Random random;
     private final ZoneId zone = ZoneId.systemDefault();
+    private Clock clock = Clock.system(zone);
     private final BorderPane layout = new BorderPane();
     private final StackPane root = new StackPane(layout);
     private final StackPane shade = new StackPane();
@@ -99,6 +100,7 @@ final class TaskticsView {
         progress.setAccessibleText("Progres tugas harian");
         taskNotice.visibleProperty().bind(taskNotice.textProperty().isNotEmpty());
         taskNotice.managedProperty().bind(taskNotice.visibleProperty());
+        taskNotice.setId("task-notice");
         lateNote.setId("overdue-count");
         lateNote.visibleProperty().bind(lateNote.textProperty().isNotEmpty());
         lateNote.managedProperty().bind(lateNote.visibleProperty());
@@ -148,7 +150,7 @@ final class TaskticsView {
                     && !shade.isVisible() && now - lastDayCheck > 1_000_000_000L) {
                     lastDayCheck = now;
                     refreshLate();
-                    if (!LocalDate.now(zone).equals(taskDay)) {
+                    if (!LocalDate.now(clock).equals(taskDay)) {
                         if (panel == Panel.TASKS) {
                             showTasks();
                         } else {
@@ -291,7 +293,7 @@ final class TaskticsView {
     }
 
     private void updateTaskSummary() {
-        taskDay = LocalDate.now(zone);
+        taskDay = LocalDate.now(clock);
         long completed = state.tasks.completedOn(taskDay, zone);
         daily.setText(completed + " / " + GOAL + " tugas hari ini");
         progress.setProgress(Math.min(1, (double) completed / GOAL));
@@ -314,7 +316,7 @@ final class TaskticsView {
         done.setAccessibleText("Tandai selesai: " + task.name);
         done.setSelected(task.completedAt != null);
         Label name = label(task.name, "task-name");
-        boolean late = task.completedAt == null && task.deadline != null && task.deadline.isBefore(LocalDateTime.now(zone));
+        boolean late = task.completedAt == null && task.deadline != null && task.deadline.isBefore(LocalDateTime.now(clock));
         String info = task.category.label + (task.deadline == null ? "" : ", tenggat " + DUE.format(task.deadline))
             + (late ? ", telat" : "");
         VBox summary = new VBox(3, name, label(info, "secondary"));
@@ -326,11 +328,18 @@ final class TaskticsView {
         edit.setAccessibleText("Ubah tugas " + task.name);
         var doneStyle = PseudoClass.getPseudoClass("done");
         done.setOnAction(event -> {
-            state.tasks.setDone(task, done.isSelected(), Instant.now());
-            String reward = screen == Screen.BATTLE ? "Satu stok ditambahkan untuk persiapan." : "Satu stok ditambahkan.";
-            taskNotice.setText(task.rewardSpent ? "Stok dari tugas ini sudah terpakai."
-                : (done.isSelected() ? reward : "Satu stok ditarik."));
-            taskNotice.pseudoClassStateChanged(SUCCESS, done.isSelected() && !task.rewardSpent);
+            Instant now = clock.instant();
+            var outcome = state.tasks.setDone(task, done.isSelected(), now, zone);
+            long minutes = Math.max(1, (state.tasks.waitLeft(task, now).toSeconds() + 59) / 60);
+            taskNotice.setText(switch (outcome) {
+                case REWARDED -> screen == Screen.BATTLE ? "Satu stok ditambahkan untuk persiapan." : "Satu stok ditambahkan.";
+                case TOO_SOON -> "Terlalu cepat. Centang ulang " + minutes + " menit lagi.";
+                case DAILY_LIMIT -> "Batas " + TaskManager.DAILY_REWARDS + " stok hari ini tercapai.";
+                case ALREADY_SPENT -> "Stok dari tugas ini sudah terpakai.";
+                case WITHDRAWN -> "Satu stok ditarik.";
+                case REOPENED -> "Tugas dibuka lagi.";
+            });
+            taskNotice.pseudoClassStateChanged(SUCCESS, outcome == TaskManager.Outcome.REWARDED);
             name.pseudoClassStateChanged(doneStyle, done.isSelected());
             save();
             updateTaskSummary();
@@ -350,7 +359,7 @@ final class TaskticsView {
                 VBox summary = new VBox(3, label(task.name, "task-name"), label(details, "secondary"));
                 HBox.setHgrow(summary, Priority.ALWAYS);
                 Button reopen = button("Buka kembali", "reopen-" + task.id, "quiet", () -> {
-                    state.tasks.setDone(task, false, Instant.now());
+                    state.tasks.setDone(task, false, clock.instant(), zone);
                     save();
                     updateTaskSummary();
                     showHistory();
@@ -443,6 +452,7 @@ final class TaskticsView {
             edited.criteria = criteria.getText().strip();
             edited.deadline = due;
             if (adding) {
+                edited.createdAt = clock.instant();
                 state.tasks.add(edited);
             }
             save();
@@ -696,13 +706,18 @@ final class TaskticsView {
         }
     }
 
+    /** Moves the view's clock forward so checks can cover the planning delay without waiting. */
+    void advanceClock(Duration amount) {
+        clock = Clock.offset(clock, amount);
+    }
+
     private void refreshLate() {
         int late = state == null ? 0 : Math.min(overdueNames().size(), WaveManager.MAX_OVERDUE);
         lateNote.setText(late == 0 ? "" : late + " tugas telat ikut menyerang");
     }
 
     private List<String> overdueNames() {
-        return state.tasks.overdue(LocalDateTime.now(zone)).stream().map(task -> task.name).toList();
+        return state.tasks.overdue(LocalDateTime.now(clock)).stream().map(task -> task.name).toList();
     }
 
     private void requestWave() {
@@ -847,6 +862,7 @@ final class TaskticsView {
     private void showGuide() {
         VBox instructions = new VBox(10,
             label("Centang tugas yang sudah selesai untuk mendapat satu stok sesuai kategorinya.", "secondary"),
+            label("Stok butuh tugas berumur 10 menit, maksimal 5 per hari.", "secondary"),
             label("Ranjau dipasang di jalan. Menara area menyerang beberapa musuh. Menara tunggal mengikuti satu target.", "secondary"),
             label("Pilih slot kosong untuk membangun atau memindah menara. Upgrade memakai stok kategori menara.", "secondary"),
             label("Musuh pertama yang mencapai base memicu lima soal. Jawab tiga dengan benar untuk menghalaunya.", "secondary"),

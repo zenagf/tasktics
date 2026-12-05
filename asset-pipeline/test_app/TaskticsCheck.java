@@ -69,6 +69,13 @@ final class TaskticsCheck {
             add(scene, "Baca materi JavaFX", 2);
             Task extra = app.state().tasks.all().getLast();
             add(scene, "Pelajari materi basis data", 1);
+            add(scene, "Tugas kilat", 0);
+            Task rushed = app.state().tasks.all().getLast();
+            toggle(scene, rushed);
+            require(((Label) scene.lookup("#task-notice")).getText().equals("Terlalu cepat. Centang ulang 10 menit lagi.")
+                && app.state().inventory.count(Game.Defense.CLEAN) == 0, "A task checked right after creation earns no stock");
+            toggle(scene, rushed);
+            app.advanceClock(TaskManager.PLAN_DELAY);
 
             toggle(scene, clean);
             toggle(scene, personal);

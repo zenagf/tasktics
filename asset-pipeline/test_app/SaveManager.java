@@ -4,7 +4,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.Properties;
 import java.util.UUID;
@@ -12,6 +14,7 @@ import java.util.UUID;
 final class SaveManager {
     private static final String VERSION = "2";
     private static final int ORIGINAL_MAP_COLUMNS = 7;
+    private static final int GRANT_HISTORY_DAYS = 7;
     private final Path path;
     private final Path legacyPath;
 
@@ -44,6 +47,8 @@ final class SaveManager {
             int columnOffset = (Road.JUMLAH_KOLOM - savedMapColumns) / 2;
             var state = new GameState(number(data, "seed"), number(data, "wave"));
             var ids = new HashSet<UUID>();
+            // Saves written before the daily stock allowance keep every completed task's stock.
+            boolean legacyRewards = !data.containsKey("grants");
             for (int i = 0, count = number(data, "tasks"); i < count; i++) {
                 String key = "task." + i + ".";
                 var task = new Task(UUID.fromString(required(data, key + "id")),
@@ -59,12 +64,27 @@ final class SaveManager {
                 if (data.containsKey(key + "completed")) {
                     task.completedAt = Instant.parse(data.getProperty(key + "completed"));
                 }
+                if (data.containsKey(key + "created")) {
+                    task.createdAt = Instant.parse(data.getProperty(key + "created"));
+                }
+                if (data.containsKey(key + "rewardDay")) {
+                    task.rewardDay = LocalDate.parse(data.getProperty(key + "rewardDay"));
+                } else if (legacyRewards && task.completedAt != null) {
+                    task.rewardDay = task.completionDate(ZoneId.systemDefault());
+                }
                 task.rewardSpent = switch (required(data, key + "spent")) {
                     case "true" -> true;
                     case "false" -> false;
                     default -> throw new IllegalArgumentException("Status hadiah tidak valid");
                 };
                 state.tasks.add(task);
+                if (legacyRewards && task.rewardDay != null) {
+                    state.tasks.restoreGrant(task.rewardDay, state.tasks.grantedOn(task.rewardDay) + 1);
+                }
+            }
+            for (int i = 0, count = legacyRewards ? 0 : number(data, "grants"); i < count; i++) {
+                String key = "grant." + i + ".";
+                state.tasks.restoreGrant(LocalDate.parse(required(data, key + "day")), number(data, key + "count"));
             }
             for (int i = 0, count = number(data, "defenses"); i < count; i++) {
                 String key = "defense." + i + ".";
@@ -104,6 +124,22 @@ final class SaveManager {
             if (task.completedAt != null) {
                 data.setProperty(key + "completed", task.completedAt.toString());
             }
+            if (task.createdAt != null) {
+                data.setProperty(key + "created", task.createdAt.toString());
+            }
+            if (task.rewardDay != null) {
+                data.setProperty(key + "rewardDay", task.rewardDay.toString());
+            }
+        }
+        var grants = state.tasks.grants();
+        LocalDate oldest = grants.keySet().stream().max(LocalDate::compareTo)
+            .map(latest -> latest.minusDays(GRANT_HISTORY_DAYS)).orElse(LocalDate.MIN);
+        var kept = grants.entrySet().stream().filter(entry -> !entry.getKey().isBefore(oldest))
+            .sorted(java.util.Map.Entry.comparingByKey()).toList();
+        data.setProperty("grants", Integer.toString(kept.size()));
+        for (int i = 0; i < kept.size(); i++) {
+            data.setProperty("grant." + i + ".day", kept.get(i).getKey().toString());
+            data.setProperty("grant." + i + ".count", Integer.toString(kept.get(i).getValue()));
         }
         var defenses = state.defenses();
         data.setProperty("defenses", Integer.toString(defenses.size()));

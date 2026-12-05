@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.UUID;
 
 final class CampaignCheck {
+    private static final ZoneId ZONE = ZoneId.of("Asia/Jakarta");
+
     static void run(Path folder) throws IOException {
         var state = GameState.newTerritory(1000);
         var starter = state.defenses().getFirst();
@@ -30,13 +32,13 @@ final class CampaignCheck {
         require(state.inventory.count(historical.category) == 1, "Invalid build keeps reward");
         require(state.build(game, road, Game.Defense.CLEAN), "Place a mine with a task reward");
         require(state.inventory.count(mine.category) == 0 && mine.rewardSpent, "Placed mine spends its reward");
-        state.tasks.setDone(mine, false, now);
+        state.tasks.setDone(mine, false, now, ZONE);
         mine.category = Game.Defense.ASSIGNMENT;
-        state.tasks.setDone(mine, true, now);
+        state.tasks.setDone(mine, true, now, ZONE);
         require(state.inventory.count(mine.category) == 1, "Spent reward cannot transfer or regenerate");
-        state.tasks.setDone(historical, false, now);
+        state.tasks.setDone(historical, false, now, ZONE);
         require(state.inventory.count(historical.category) == 0, "Undo withdraws unused reward");
-        state.tasks.setDone(historical, true, now.minusSeconds(86_400));
+        state.tasks.setDone(historical, true, now.minusSeconds(86_400), ZONE);
         require(state.upgrade(starter) && upgrade.rewardSpent, "Upgrade consumes one matching reward");
         var tower = state.defenses().getFirst();
         game = prepare(state);
@@ -70,6 +72,7 @@ final class CampaignCheck {
         checkProgression(folder);
         checkDefeat();
         checkOverdue();
+        checkRewardGuards(folder);
         Files.writeString(path, "broken");
         try {
             save.load();
@@ -78,7 +81,7 @@ final class CampaignCheck {
             require(Files.readString(path).equals("broken") && Files.readString(save.preserve()).equals("broken"),
                 "Corrupt save remains recoverable");
         }
-        System.out.println("Verified persistent tasks and rewards, overdue enemies, relocation and upgrades, wave progression, quiz limit, legacy saves and save recovery.");
+        System.out.println("Verified persistent tasks and rewards, planning delay, daily stock limit, overdue enemies, relocation and upgrades, wave progression, quiz limit, legacy saves and save recovery.");
     }
 
     private static void checkSaveLocation(Path home) throws IOException {
@@ -225,7 +228,7 @@ final class CampaignCheck {
         open(state, "Belum tenggat", now.plusHours(3));
         open(state, "Tanpa tenggat", null);
         Task doneLate = open(state, "Sudah dikumpul", now.minusHours(5));
-        state.tasks.setDone(doneLate, true, Instant.now());
+        state.tasks.setDone(doneLate, true, Instant.now(), ZONE);
         require(state.tasks.overdue(now).stream().map(task -> task.name).toList().equals(List.of("Cuci piring", "Laporan PBO")),
             "Only unfinished tasks past their deadline are overdue, oldest first");
 
@@ -242,7 +245,7 @@ final class CampaignCheck {
         game.setOverdue(List.of());
         require(game.overdue().size() == 2, "The roster is fixed once a wave starts");
 
-        state.tasks.setDone(late, true, Instant.now());
+        state.tasks.setDone(late, true, Instant.now(), ZONE);
         var after = new Game(new Road(state.seed()), 400, 400, state.wave());
         after.setOverdue(state.tasks.overdue(now).stream().map(task -> task.name).toList());
         after.launchWave();
@@ -255,6 +258,67 @@ final class CampaignCheck {
         capped.setOverdue(state.tasks.overdue(now).stream().map(task -> task.name).toList());
         capped.launchWave();
         require(capped.enemies().length == regular + WaveManager.MAX_OVERDUE, "Overdue enemies are capped per wave");
+    }
+
+    private static void checkRewardGuards(Path folder) throws IOException {
+        var state = GameState.newTerritory(1000);
+        var tasks = state.tasks;
+        Instant morning = LocalDate.of(2026, 12, 5).atTime(8, 0).atZone(ZONE).toInstant();
+
+        var rushed = new Task(UUID.randomUUID(), "Langsung centang", Game.Defense.CLEAN);
+        rushed.createdAt = morning;
+        tasks.add(rushed);
+        require(tasks.setDone(rushed, true, morning.plusSeconds(30), ZONE) == TaskManager.Outcome.TOO_SOON
+            && state.inventory.count(Game.Defense.CLEAN) == 0, "A task checked right after creation earns no stock");
+        require(tasks.waitLeft(rushed, morning.plusSeconds(30)).toSeconds() == 570, "The wait counts from creation");
+        require(tasks.setDone(rushed, false, morning.plusSeconds(40), ZONE) == TaskManager.Outcome.REOPENED,
+            "Reopening a task without stock withdraws nothing");
+        require(tasks.setDone(rushed, true, morning.plus(TaskManager.PLAN_DELAY), ZONE) == TaskManager.Outcome.REWARDED
+            && state.inventory.count(Game.Defense.CLEAN) == 1, "Rechecking after the planning delay earns stock");
+
+        Instant later = morning.plusSeconds(3_600);
+        var batch = new java.util.ArrayList<Task>();
+        for (int i = 0; i < 5; i++) {
+            var task = new Task(UUID.randomUUID(), "Rencana " + i, Game.Defense.ASSIGNMENT);
+            task.createdAt = morning;
+            tasks.add(task);
+            batch.add(task);
+        }
+        for (int i = 0; i < 4; i++) {
+            require(tasks.setDone(batch.get(i), true, later, ZONE) == TaskManager.Outcome.REWARDED, "Planned tasks earn stock");
+        }
+        require(tasks.setDone(batch.get(4), true, later, ZONE) == TaskManager.Outcome.DAILY_LIMIT
+            && tasks.grantedOn(LocalDate.of(2026, 12, 5)) == TaskManager.DAILY_REWARDS, "The sixth reward of the day is refused");
+        tasks.setDone(batch.get(4), false, later, ZONE);
+
+        require(state.inventory.spend(Game.Defense.ASSIGNMENT, 1), "Spend one daily reward");
+        Task spent = batch.stream().filter(task -> task.rewardSpent).findFirst().orElseThrow();
+        tasks.setDone(spent, false, later, ZONE);
+        require(tasks.setDone(batch.get(4), true, later, ZONE) == TaskManager.Outcome.DAILY_LIMIT,
+            "Reopening a spent task does not free its daily slot");
+        tasks.setDone(batch.get(4), false, later, ZONE);
+        tasks.remove(spent);
+        require(tasks.setDone(batch.get(4), true, later, ZONE) == TaskManager.Outcome.DAILY_LIMIT,
+            "Deleting a spent task does not free its daily slot");
+        tasks.setDone(batch.get(4), false, later, ZONE);
+
+        Task unspent = batch.stream().filter(Task::hasReward).findFirst().orElseThrow();
+        require(tasks.setDone(unspent, false, later, ZONE) == TaskManager.Outcome.WITHDRAWN, "Reopening unspent stock withdraws it");
+        require(tasks.setDone(batch.get(4), true, later, ZONE) == TaskManager.Outcome.REWARDED,
+            "A withdrawn reward frees its slot for another task");
+
+        var save = new SaveManager(folder.resolve("rewards.properties"));
+        save.write(state);
+        var restored = save.load().tasks;
+        Task back = restored.all().stream().filter(task -> task.id.equals(rushed.id)).findFirst().orElseThrow();
+        require(back.createdAt.equals(rushed.createdAt) && back.rewardDay.equals(rushed.rewardDay)
+            && restored.grantedOn(LocalDate.of(2026, 12, 5)) == TaskManager.DAILY_REWARDS, "Creation time and daily allowance survive reload");
+        var extra = new Task(UUID.randomUUID(), "Setelah muat ulang", Game.Defense.PRIBADI);
+        restored.add(extra);
+        require(restored.setDone(extra, true, later, ZONE) == TaskManager.Outcome.DAILY_LIMIT, "A reload does not reset the allowance");
+
+        Instant tomorrow = later.plusSeconds(86_400);
+        require(tasks.setDone(unspent, true, tomorrow, ZONE) == TaskManager.Outcome.REWARDED, "The allowance resets the next day");
     }
 
     private static Task open(GameState state, String name, LocalDateTime deadline) {
@@ -280,7 +344,7 @@ final class CampaignCheck {
     private static Task task(GameState state, Game.Defense type, Instant at) {
         var task = new Task(UUID.randomUUID(), "Tugas " + type.label, type);
         state.tasks.add(task);
-        state.tasks.setDone(task, true, at);
+        state.tasks.setDone(task, true, at, ZONE);
         return task;
     }
 

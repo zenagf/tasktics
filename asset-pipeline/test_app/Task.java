@@ -11,7 +11,11 @@ final class Task {
     String description;
     String criteria;
     LocalDateTime deadline;
+    /** When the player wrote the task down, or null for tasks from saves that predate it. */
+    Instant createdAt;
     Instant completedAt;
+    /** The day whose stock allowance this task used, or null when it earned no stock. */
+    LocalDate rewardDay;
     boolean rewardSpent;
 
     Task(UUID id, String name, Game.Defense category) {
@@ -25,13 +29,19 @@ final class Task {
         criteria = "";
     }
 
-    boolean hasReward() { return completedAt != null && !rewardSpent; }
+    boolean hasReward() { return completedAt != null && rewardDay != null && !rewardSpent; }
 
     LocalDate completionDate(ZoneId zone) {
         return completedAt.atZone(zone).toLocalDate();
     }
 
     String rewardStatus() {
-        return rewardSpent ? "Stok terpakai" : (hasReward() ? "Stok tersedia" : "Terbuka");
+        if (rewardSpent) {
+            return "Stok terpakai";
+        }
+        if (hasReward()) {
+            return "Stok tersedia";
+        }
+        return completedAt == null ? "Terbuka" : "Tanpa stok";
     }
 }
