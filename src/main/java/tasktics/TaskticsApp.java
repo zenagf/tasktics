@@ -58,7 +58,7 @@ public class TaskticsApp extends Application {
         boolean verifyGame = arguments.containsKey("verify-game");
         try {
             File resources = new File(arguments.get("resources"));
-            kumpulanAset = new Sprites(new File(arguments.get("assets")), new File(resources, "data/sprites.txt"));
+            kumpulanAset = new Sprites(resources, new File(resources, "data/sprites.txt"));
             if (!uji && !arguments.containsKey("inspect")) {
                 String saveFile = arguments.get("save-file");
                 SaveManager saves;

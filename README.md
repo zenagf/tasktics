@@ -20,9 +20,8 @@ Semua kelas ada di package `tasktics`.
 | Folder | Isi |
 | --- | --- |
 | `src/main/java/tasktics` | Kode game. `TaskticsApp` titik masuk, `TaskticsView` dan `Board` tampilan, `Game` dan `WaveManager` battle, `Task` dan `TaskManager` to-do list, `SaveManager` simpanan. |
-| `src/main/resources` | CSS dan tabel sprite. |
+| `src/main/resources` | CSS, tabel sprite, sprite game, dan lisensi aset Kenney serta Quaternius. |
 | `src/check/java/tasktics` | Pemeriksaan otomatis yang dijalankan `-Verify` dan `-VerifyGame`. Ikut dikemas agar exe bisa diuji. |
-| `asset-pipeline/output` | Sprite hasil pipeline. |
 | `packaging` | Skrip installer dan launcher portable. |
 
 Hasil compile dan cache JavaFX masuk ke `build/`.

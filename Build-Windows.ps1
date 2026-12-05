@@ -73,11 +73,7 @@ try {
         throw "JAR packaging failed with exit code $LASTEXITCODE."
     }
 
-    # PackagedTasktics reads resources\ and assets\ next to Tasktics.jar.
-    $assetDirectory = Join-Path $stagingDirectory 'assets'
-    New-Item -ItemType Directory -Force -Path $assetDirectory | Out-Null
-    Copy-Item -LiteralPath (Join-Path $projectRoot 'asset-pipeline\output') -Destination (Join-Path $assetDirectory 'output') -Recurse
-    Copy-Item -LiteralPath (Join-Path $projectRoot 'asset-pipeline\licenses') -Destination (Join-Path $assetDirectory 'licenses') -Recurse
+    # PackagedTasktics reads resources\ next to Tasktics.jar: CSS, sprite table, sprites and licenses.
     Copy-Item -LiteralPath (Join-Path $projectRoot 'src\main\resources') -Destination (Join-Path $stagingDirectory 'resources') -Recurse
 
     $imageRoot = Join-Path $workRoot 'image'

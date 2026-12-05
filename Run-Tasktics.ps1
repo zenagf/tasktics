@@ -12,7 +12,6 @@ $maven = 'https://repo.maven.apache.org/maven2'
 $modules = Join-Path $PSScriptRoot 'build/javafx'
 $classes = Join-Path $PSScriptRoot 'build/classes'
 $resources = Join-Path $PSScriptRoot 'src/main/resources'
-$assets = Join-Path $PSScriptRoot 'asset-pipeline'
 $previews = Join-Path $PSScriptRoot 'build/previews'
 New-Item -ItemType Directory -Force -Path $modules, $classes | Out-Null
 
@@ -45,7 +44,7 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 if ($Verify -or $VerifyGame) {
     $verifyArg = if ($VerifyGame) { '--verify-game=true' } else { '--verify=true' }
-    & (Join-Path $jdk 'java.exe') --module-path $modules --add-modules javafx.controls --enable-native-access=javafx.graphics -cp $classes tasktics.TaskticsApp "--resources=$resources" "--assets=$assets" "--previews=$previews" $verifyArg
+    & (Join-Path $jdk 'java.exe') --module-path $modules --add-modules javafx.controls --enable-native-access=javafx.graphics -cp $classes tasktics.TaskticsApp "--resources=$resources" "--previews=$previews" $verifyArg
     exit $LASTEXITCODE
 }
 
@@ -55,8 +54,7 @@ $launchArgs = @(
     '--enable-native-access=javafx.graphics',
     '-cp', ('"{0}"' -f $classes),
     'tasktics.TaskticsApp',
-    ('"--resources={0}"' -f $resources),
-    ('"--assets={0}"' -f $assets)
+    ('"--resources={0}"' -f $resources)
 )
 if ($Inspect) {
     $launchArgs += '--inspect=true'
