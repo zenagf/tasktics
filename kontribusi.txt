@@ -1,0 +1,15 @@
+Pembagian tugas anggota
+Gamma Assyafi Fadhillah Ar Rasyad (L0125013) :
+1. Mencari dan mengekstrak aset 3D menjadi sprite 2.5D
+2. Membuat/debug program interaktif Java
+3. Membuat template presentasi
+
+Muhammad Haidar Amru (L0125025) :
+1. Menyusun dan merevisi laporan.
+2. Dokumentasi teknis dengan menyiapkan flowchart, diagram kelas, dan cuplikan kode
+3. Menjalankan sembilan skenario uji manual serta pemeriksaan otomatis -VerifyGame dan -Verify 
+
+Nadhira Kamalia Athiya Rifa’i (L0125057) :
+1. Merancang Alur & Wireframe (UI/UX Flow)
+2. Menyusun & menata Materi Presentasi (PPT)
+3. Merancang konsep utama, sistem, serta mekanik gamifikasi (Game Design)
